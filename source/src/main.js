@@ -42,7 +42,7 @@ async function raceNew(seed, isDemo) {
   skyRound = sr;
   try { if (make) { track = trackOf(seed, sr < 0 ? 1 : sr); sceneTrack(track); } } finally { if (shown) ld.className = ''; }
   const cr = campOn && !isDemo ? campRace() : null; // campaign race: its own cars, parts, charges
-  const nb = cr ? 0 : clamp(kidsRivals(optBots), 0, 7), desc = [{ type: optCar, driver: optDriver }], bots = [0], grid = [nb], paint = [optPaint];
+  const nb = cr ? 0 : clamp(kidsRivals(optBots, isDemo), 0, 7), desc = [{ type: optCar, driver: optDriver }], bots = [0], grid = [nb], paint = [optPaint];
   if (nb) desc.push(...singleRivals(optPlanet, nb, optDriver, seed, isDemo ? seed : Math.random() * 2 ** 31));
   for (let k = 1; k <= nb; k++) { bots.push(1); grid.push(k - 1); paint.push((optPaint + k) % PAINTS.length); }
   race = cr ? raceMake({ track, cars: cr.desc.length, laps: CAMP_LAPS, seed, desc: cr.desc, bots: cr.bots, grid: cr.grid, level: cr.level, money: true }) : raceMake({ track, cars: nb + 1, laps: isDemo ? 99 : kidsLaps(optLaps), seed, desc, bots, grid, level: kidsLevel(optLevel), money: false }); race.brakes = new Float32Array(race.n); race.paint = new Uint8Array(cr ? cr.paint : paint);
@@ -305,7 +305,7 @@ function gameFrame(dt) {
 const menuShow = (m) => { body.className = m ? 'm' : 'g'; paused = false; if (m) musicStop(); };
 // resume a race paused with Esc
 function heldMark() { $('go').textContent = held ? 'Continue' : 'Race'; $('gn').style.display = held ? '' : 'none'; }
-const raceHold = () => { paused = true; held = true; audioCarStop(); voiceRace?.pause(true); musicStop(); heldMark(); campShow(kidsOn() ? 'kidspause' : 'pause'); };
+const raceHold = () => { paused = true; held = true; audioCarStop(); voiceRace?.pause(true); musicStop(); heldMark(); campShow(kidsRacing() ? 'kidspause' : 'pause'); };
 // drop button focus under the race
 const raceFocus = () => { const a = document.activeElement; if (a && a !== body && a.blur) a.blur(); touchDrop(); setTimeout(touchTurn); };
 const raceOn = () => { held = false; paused = false; body.className = 'g'; raceFocus(); heldMark(); audioStart(); voicePrepare(race); voiceRace?.pause(false); musicOn(); };
@@ -322,7 +322,7 @@ const optMark = () => {
   $('ap').classList.toggle('on', +kept('scrapLv', LV) !== LV);
 };
 let raceStarting = false; // ignore a second press during the race build
-const raceStart = async () => { if (raceStarting) return; if (kidsTired()) return campShow('kidsrest'); raceStarting = true; try { audioStart(); musicPlay(() => !demo && race.cars[C_FIN] < 0); await raceNew(raceSeed, false); body.className = 'g'; paused = false; raceFocus(); } finally { raceStarting = false; } };
+const raceStart = async () => { if (raceStarting) return; if (kidsTired()) { menuShow(true); return kidsOpen(); } raceStarting = true; try { audioStart(); musicPlay(() => !demo && race.cars[C_FIN] < 0); await raceNew(raceSeed, false); body.className = 'g'; paused = false; raceFocus(); } finally { raceStarting = false; } };
 // circuit picker: four maps from the set's seed
 let optSet = +kept('scrapSet', optSeed);
 const setSeeds = (base) => [0, 1, 2, 3].map((k) => k ? (Math.imul((base ^ Math.imul(k, 0x9e3779b1)) | 0, 0x85ebca6b) >>> 1) || k : base);
@@ -371,7 +371,7 @@ KEY_ONCE.cam = () => { if (demo) return; optCam = (optCam + 1) % 3; keep('scrapC
   cv.addEventListener('pointermove', (e) => { if (!on || !demo) return; orbA -= (e.clientX - px) * 0.006; orbP = min(1.35, max(0.04, orbP + (e.clientY - py) * 0.005)); px = e.clientX; py = e.clientY; });
   for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { on = false; });
   cv.addEventListener('wheel', (e) => { if (!demo) return; e.preventDefault(); orbD = min(24, max(4.5, orbD * exp((e.deltaMode ? e.deltaY * 30 : e.deltaY) * 0.0012))); }, { passive: false }); }
-KEY_ONCE.Escape = () => { if (race.names) { netLeave(); netMenu('mp'); } else if (body.classList.contains('g')) raceHold(); else if (held) raceOn(); };
+KEY_ONCE.Escape = () => { if (race.names) { netLeave(); netMenu('mp'); } else if (body.classList.contains('g')) { if (!kidsRacing() || !body.classList.contains('f')) raceHold(); } else if (held) raceOn(); };
 KEY_ONCE.Enter = () => { if (race.names) { if (body.classList.contains('f')) netMenu('mproom'); } else if (held) { if (campScr !== 'opt') raceOn(); } else if (!campOn && (body.classList.contains('f') || (body.className === 'k' && campScr === 'single'))) raceStart(); };
 
 // ---- start

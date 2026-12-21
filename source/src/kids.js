@@ -3,25 +3,25 @@
 const KIDS_SLIDERS = { help: [7, 0, 10], speed: [85, 50, 100], laps: [2, 1, 5], rivals: [3, 0, 5], rest: [0, 0, 60] };
 const KIDS_SWITCHES = { on: true, gas: true, items: true, friends: true, rescue: true, roads: true, arrow: true };
 const KIDS_ROAD = { len: -4, wid: 6 }; // short laps, wide roads
-const KIDS_SEEDS = [1007, 2007, 3007]; // circuits of every planet, all of them driven in test/kids.test.mjs
+const KIDS_SEEDS = [1007, 2007, 3007]; // circuits of every planet, all of them driven in test/kids-races.test.mjs
 const KIDS_CARE = 4; // full steering help after a rescue, s
 function kidsLoad() {
   let v = {}; try { v = JSON.parse(kept('kids', '{}')) || {}; } catch {}
-  const set = { buddy: 0, seed: 0 };
+  const set = {}, chosen = { buddy: 0, seed: 0 };
   for (const k in KIDS_SWITCHES) set[k] = typeof v[k] === 'boolean' ? v[k] : KIDS_SWITCHES[k];
   for (const k in KIDS_SLIDERS) { const [d, lo, hi] = KIDS_SLIDERS[k]; set[k] = Number.isInteger(v[k]) ? clamp(v[k], lo, hi) : d; }
-  for (const k in { buddy: 0, seed: 0 }) if (Number.isInteger(v[k]) && v[k] >= 0) set[k] = v[k];
+  for (const k in chosen) set[k] = Number.isInteger(v[k]) && v[k] >= 0 ? v[k] : chosen[k];
   return set;
 }
 const kidsSet = kidsLoad();
 function kidsSave(k, v) { kidsSet[k] = v; keep('kids', JSON.stringify(kidsSet)); }
 // Help belongs to single races on this computer: never online, never in the campaign.
 const kidsOn = () => kidsSet.on && !campOn && !(race && race.names);
-const kidsRacing = () => kidsOn() && !!race && !demo;
-const kidsRoad = () => kidsSet.on && kidsSet.roads && !campOn ? KIDS_ROAD : trackOffsets;
+const kidsRacing = () => !!race && !!race.kids && !demo; // a race keeps the mode it started with
+const kidsRoad = () => kidsOn() && kidsSet.roads ? KIDS_ROAD : trackOffsets;
 const kidsSeed = () => KIDS_SEEDS[kidsSet.seed % KIDS_SEEDS.length];
 const kidsLaps = (n) => kidsOn() ? kidsSet.laps : n;
-const kidsRivals = (n) => kidsOn() ? kidsSet.rivals : n;
+const kidsRivals = (n, menu) => kidsOn() ? (menu ? 0 : kidsSet.rivals) : n; // the child's car stands alone in the menu
 const kidsLevel = (n) => kidsOn() ? 0 : n; // rivals at the easiest level
 const kidsRate = () => kidsRacing() ? kidsSet.speed / 100 : 1;
 
@@ -32,7 +32,7 @@ function kidsRace(r) {
   kidsCare = kidsStuck = kidsIdle = kidsLost = kidsArrow = 0; kidsFar = -1e9;
   kidsHand = performance.now() - kidsHandAt < 5000; // started by the wheel or pad
   if (!kidsOn()) return;
-  r.kids = true; // the announcer says only the start and the last lap
+  r.kids = true;
   r.onFall = (i) => { if (i === me) { kidsCare = KIDS_CARE; kidsFeel('oops', performance.now()); } };
   if (kidsSet.friends) for (let i = 0; i < r.n; i++) r.life[i] = r.cars[i * CAR_N + C_LIFE] = 1e9; // more than any race can take
   if (kidsSet.friends) r.desc[me].clutchImmunity = 1;

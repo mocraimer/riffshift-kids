@@ -16,13 +16,13 @@ const buddyCheeks = (col, y = 76, x = 31) => `<ellipse cx="${60 - x}" cy="${y}" 
 const buddyShine = '<path d="M27 50q8 -22 30 -24" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".45"/>';
 // voice: notes [start s, from Hz, to Hz, length s], wave and lowpass Hz; growl: tremble per second
 const BUDDIES = [
-  { name: 'Panda', ground: '#4fae6b', voice: { wave: 'triangle', low: 1500, notes: [[0, 330, 430, 0.15], [0.19, 400, 270, 0.24]] },
+  { name: 'Panda', shine: true, ground: '#4fae6b', voice: { wave: 'triangle', low: 1500, notes: [[0, 330, 430, 0.15], [0.19, 400, 270, 0.24]] },
     draw: (m) => `<circle cx="23" cy="29" r="17" fill="#2b2733"/><circle cx="97" cy="29" r="17" fill="#2b2733"/><ellipse cx="60" cy="65" rx="48" ry="44" fill="#fbf8f2"/><path d="M14 78q14 31 46 31t46 -31q-12 20 -46 20t-46 -20z" fill="#d9d4e2"/>
       <ellipse cx="39" cy="62" rx="14.500" ry="18" fill="#2b2733" transform="rotate(24 39 62)"/><ellipse cx="81" cy="62" rx="14.500" ry="18" fill="#2b2733" transform="rotate(-24 81 62)"/>${buddyEyes(m, '#fff', 20, 61)}${buddyCheeks('#ffb3bd', 84, 34)}<path d="M52 74h16q-2 8 -8 8t-8 -8z" fill="#2b2733"/>${buddyMouth(m, 88)}` },
-  { name: 'Bunny', ground: '#ff9db0', voice: { wave: 'square', low: 2600, notes: [[0, 900, 1350, 0.08], [0.12, 1000, 1500, 0.08], [0.24, 1150, 1700, 0.1]] },
+  { name: 'Bunny', shine: true, ground: '#ff9db0', voice: { wave: 'square', low: 2600, notes: [[0, 900, 1350, 0.08], [0.12, 1000, 1500, 0.08], [0.24, 1150, 1700, 0.1]] },
     draw: (m) => `<g fill="#f4f1ff"><ellipse cx="39" cy="27" rx="13" ry="30" transform="rotate(-10 39 27)"/><ellipse cx="81" cy="27" rx="13" ry="30" transform="rotate(${m === 'oops' ? 48 : 10} 81 40)"/></g><g fill="#ff9db0"><ellipse cx="39" cy="29" rx="6" ry="21" transform="rotate(-10 39 29)"/><ellipse cx="81" cy="29" rx="6" ry="21" transform="rotate(${m === 'oops' ? 48 : 10} 81 40)"/></g>
       <ellipse cx="60" cy="72" rx="43" ry="39" fill="#fffdff"/><path d="M19 84q12 27 41 27t41 -27q-12 17 -41 17t-41 -17z" fill="#dcd6f2"/>${buddyEyes(m, buddyInk, 19, 66)}${buddyCheeks('#ffc0cc', 82)}<path d="M54 77h12q-1.500 6 -6 6t-6 -6z" fill="#ff6f8c"/>${buddyMouth(m, 88)}${m === 'happy' ? '<path d="M54.500 93h11v8q0 2 -2 2h-7q-2 0 -2 -2z" fill="#fff" stroke="#b9b0d6" stroke-width="1.500"/><path d="M60 93v10" stroke="#b9b0d6" stroke-width="1.500"/>' : ''}` },
-  { name: 'Lion', ground: '#4aa7e0', voice: { wave: 'sawtooth', low: 700, growl: 27, notes: [[0, 130, 210, 0.2], [0.18, 210, 95, 0.5]] },
+  { name: 'Lion', shine: true, ground: '#4aa7e0', voice: { wave: 'sawtooth', low: 700, growl: 27, notes: [[0, 130, 210, 0.2], [0.18, 210, 95, 0.5]] },
     draw: (m) => `<g fill="#c4571a">${Array.from({ length: 12 }, (_, i) => `<circle cx="${(60 + 42 * Math.cos(i * Math.PI / 6)).toFixed(1)}" cy="${(62 + 41 * Math.sin(i * Math.PI / 6)).toFixed(1)}" r="16"/>`).join('')}</g><circle cx="60" cy="62" r="44" fill="#e0792a"/>
       <circle cx="30" cy="33" r="11" fill="#ffc857"/><circle cx="90" cy="33" r="11" fill="#ffc857"/><circle cx="30" cy="34" r="5.500" fill="#c4571a"/><circle cx="90" cy="34" r="5.500" fill="#c4571a"/><ellipse cx="60" cy="65" rx="36" ry="34" fill="#ffc857"/>${buddyEyes(m, buddyInk, 17, 58)}${buddyCheeks('#ff9f5a', 72, 27)}
       <ellipse cx="60" cy="82" rx="18" ry="14" fill="#fff0cf"/><path d="M51 70h18q-2 9 -9 9t-9 -9z" fill="#7a3517"/>${buddyMouth(m, 83)}` },
@@ -38,7 +38,7 @@ const BUDDIES = [
     draw: (m) => `<path d="M60 26V10" stroke="#8fa0b8" stroke-width="5"/><circle cx="60" cy="9" r="7" fill="${m === 'oops' ? '#ff5a4d' : m === 'sleep' ? '#5b6a86' : '#ffe14d'}"/><rect x="5" y="50" width="14" height="30" rx="5" fill="#66789a"/><rect x="101" y="50" width="14" height="30" rx="5" fill="#66789a"/>
       <rect x="14" y="24" width="92" height="84" rx="22" fill="#b9c8dc"/><path d="M14 84v2q0 22 22 22h48q22 0 22 -22v-2q-4 14 -22 14H36q-18 0 -22 -14z" fill="#8c9db8"/><rect x="24" y="37" width="72" height="58" rx="15" fill="#16243c"/><g transform="translate(0 -4)">${buddyEyes(m, '#6ff2ff', 17, 60).replaceAll(buddyInk, '#6ff2ff')}${buddyMouth(m, 79, '#6ff2ff').replaceAll('#7c1f35', '#6ff2ff')}</g>` }
 ];
-const buddyFace = (k, mood = 'happy') => { const b = BUDDIES[k]; return `<svg class="bud ${mood}" viewBox="-4 -4 128 124" role="img" aria-label="${b.name}">${b.draw(mood)}${mood !== 'sleep' && b.name !== 'Robot' && b.name !== 'Fairy' && b.name !== 'Princess' ? buddyShine : ''}</svg>`; };
+const buddyFace = (k, mood = 'happy') => { const b = BUDDIES[k]; return `<svg class="bud ${mood}" viewBox="-4 -4 128 124" role="img" aria-label="${b.name}">${b.draw(mood)}${mood !== 'sleep' && b.shine ? buddyShine : ''}</svg>`; };
 // The own sound of a driver. A gift lifts it, a bump lowers it and turns it round.
 function buddySay(k, mood = 'happy') {
   if (!optSound) return; audioStart(); if (!AC) return;

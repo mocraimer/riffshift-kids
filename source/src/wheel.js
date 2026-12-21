@@ -84,7 +84,7 @@ function wheelAskFrame() {
     q.map[name] = { axis: best, rest };
   }
   q.from = null;
-  if (++q.step === WHEEL_ASK.length) { wheelMaps[q.id] = q.map; keep('wheelMaps', JSON.stringify(wheelMaps)); wheelLive = {}; wheelTurned = true; wheelAsk = null; }
+  if (++q.step === WHEEL_ASK.length) { wheelMaps[q.id] = q.map; keep('wheelMaps', JSON.stringify(wheelMaps)); wheelLive = {}; wheelTurned = true; wheelAsk = null; wheelNote = 'Saved. Press the pedals and turn the wheel: the bars show it.'; }
   return true;
 }
 function wheelStandard() { wheelMaps = {}; keep('wheelMaps', '{}'); wheelLive = {}; }
@@ -94,11 +94,12 @@ function wheelStandard() { wheelMaps = {}; keep('wheelMaps', '{}'); wheelLive = 
 const WHEEL_HID = [{ vendorId: 0x046d, productId: 0xc24f }];
 const wheelCommands = (pull) => pull > 0 ? [[0xfe, 0x0d, 1 + round(pull / 5), 1 + round(pull / 5), round(pull * 6.4), 0, 0], [0x14, 0, 0, 0, 0, 0, 0]] : [[0xf5, 0, 0, 0, 0, 0, 0]];
 let wheelHid = null, wheelHidOut = null, wheelPulls = 0, wheelNote = '';
+let wheelStuck = null; // [device, report] of a motor that refused a command and may still pull: it is told to let go until it does
 const wheelBytes = (r) => r.items.reduce((n, i) => n + i.reportSize * i.reportCount, 0) >> 3;
 async function wheelOpen(list) {
   for (const d of list) for (const c of d.collections) for (const r of c.outputReports || []) if (wheelBytes(r) >= 7 && WHEEL_HID.some((w) => w.productId === d.productId && w.vendorId === d.vendorId)) {
     if (!d.opened) await d.open();
-    wheelHid = d; wheelHidOut = { id: r.reportId, size: wheelBytes(r) }; wheelPulls = 0; return true;
+    wheelHid = d; wheelHidOut = { id: r.reportId, size: wheelBytes(r) }; wheelPulls = wheelStuck ? -1 : 0; wheelStuck = null; return true;
   }
   return false;
 }
@@ -107,24 +108,30 @@ async function wheelAllow() {
   wheelNote = '';
   try {
     if (!navigator.hid) wheelNote = 'This browser cannot reach the motor of a wheel. Chrome and Edge can.';
-    else if (!await wheelOpen(await navigator.hid.requestDevice({ filters: WHEEL_HID }))) wheelNote = 'No G29 was chosen. The wheel steers without the pull too.';
+    else {
+      const list = await navigator.hid.requestDevice({ filters: WHEEL_HID }).catch(() => null); // refused without a click of the mouse or a key
+      if (!list) wheelNote = 'The browser did not ask. Click the button with the mouse.';
+      else if (!await wheelOpen(list)) wheelNote = 'No G29 was chosen. The wheel steers without the pull too.';
+    }
   } catch (e) { wheelLost(e); }
   return !!wheelHid;
 }
 // A wheel allowed before needs no question.
 async function wheelFind() { try { if (navigator.hid) await wheelOpen(await navigator.hid.getDevices()); } catch (e) { wheelLost(e); } }
-if (navigator.hid) { navigator.hid.addEventListener('connect', wheelFind); navigator.hid.addEventListener('disconnect', (e) => { if (e.device === wheelHid) { wheelHid = null; wheelPulls = 0; } }); }
-function wheelLost(e) { console.warn('wheel motor: ' + e.message); wheelHid = null; wheelPulls = 0; wheelNote = 'The motor of the wheel does not answer. The wheel steers without the pull too.'; }
+if (navigator.hid) { navigator.hid.addEventListener('connect', wheelFind); navigator.hid.addEventListener('disconnect', (e) => { if (e.device === wheelHid) { wheelHid = null; wheelPulls = 0; } if (wheelStuck && e.device === wheelStuck[0]) wheelStuck = null; }); }
+function wheelLost(e) { console.warn('wheel motor: ' + e.message); wheelHid = null; wheelPulls = 0; wheelNote = 'The motor of the wheel does not answer. The wheel steers without the pull too. If it still pulls, unplug it.'; }
 // Wanted strength, sent only when it changes. The reports go out in order.
 function wheelPull(want) {
   if (!wheelHid || want === wheelPulls) return; wheelPulls = want;
-  const d = wheelHid, { id, size } = wheelHidOut;
-  for (const c of wheelCommands(want)) { const data = new Uint8Array(size); data.set(c); d.sendReport(id, data).catch((e) => { if (d === wheelHid) wheelLost(e); }); }
+  const to = [wheelHid, wheelHidOut];
+  for (const c of wheelCommands(want)) wheelSend(to, c).catch((e) => { if (to[0] === wheelHid) { wheelLost(e); wheelStuck = to; } });
 }
+const wheelSend = ([device, { id, size }], c) => { const data = new Uint8Array(size); data.set(c); return device.sendReport(id, data); };
+function wheelFree() { const to = wheelStuck; if (to) wheelSend(to, wheelCommands(0)[0]).then(() => { if (to === wheelStuck) wheelStuck = null; }, () => {}); }
 // The motor works only under a child who drives.
 const wheelPullWant = () => wheel && body.classList.contains('g') && !body.classList.contains('f') && !paused && !document.hidden && document.hasFocus() ? wheelSet.pull : 0;
 let wheelBeat = 0;
 const wheelPullFrame = () => { wheelBeat = performance.now(); wheelPull(wheelPullWant()); }; // once a frame
-setInterval(() => { if (performance.now() - wheelBeat > 400) wheelPull(0); }, 200); // the game stopped drawing: a lost graphics device or an error
+setInterval(() => { if (performance.now() - wheelBeat > 400) wheelPull(0); wheelFree(); }, 200); // the game stopped drawing: a lost graphics device or an error
 for (const n of ['blur', 'pagehide']) addEventListener(n, () => wheelPull(0));
 document.addEventListener('visibilitychange', () => { if (document.hidden) wheelPull(0); });

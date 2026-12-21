@@ -6,13 +6,13 @@ This is a fork by a parent. It is not the official game, and alexz006 did not ma
 
 ## What is different
 
-- **Pictures in place of menus.** A child chooses a driver, a planet, a car and a color. It is not necessary to read. The drivers are a panda, a bunny, a lion, a fairy, a princess and a robot.
-- **Steering help from 0 to 10.** At 0 the child steers alone. At 10 the car drives by itself.
-- **Automatic gas, boost and weapons.** The brake always works.
+- **Pictures in place of menus.** A child chooses a driver, a planet, a car and a colour. It is not necessary to read. The drivers are a panda, a bunny, a lion, a fairy, a princess and a robot.
+- **Steering help from 0 to 10.** At 0 the child steers alone. At 10 the car steers by itself.
+- **Auto gas** and **Auto boost, fire.** The child only has to steer. The brake still stops the car. Only just before a jump the game ignores it, because a slow car falls.
 - **Friendly weapons.** The other cars do not shoot, and no car breaks.
-- **Back on the road.** A car that falls or gets stuck comes back, and gets full steering help for a few seconds.
+- **Back on the road.** A car that falls or gets stuck comes back. Then it gets full steering help for a few seconds.
 - **A party for each child at the finish.** The game does not show who was last.
-- **The Logitech G29 works.** You can set up other wheels in the game.
+- **Made for the Logitech G29.** You can set up other wheels in the game. Nobody drove a race with a real wheel yet: refer to *What was not tested*.
 - **You can help.** While the child has the wheel or a gamepad, hold an arrow key to drive for them.
 
 ## Start it on Windows
@@ -20,8 +20,8 @@ This is a fork by a parent. It is not the official game, and alexz006 did not ma
 You need Windows, Google Chrome or Microsoft Edge, and a graphics card that can show WebGPU. Most computers from the last few years can.
 
 1. Install [Node.js](https://nodejs.org), version 22.24 or newer.
-2. On the GitHub page of this fork, click **Code**, then **Download ZIP**. Extract the file.
-3. Open the `source` folder. Click the address bar of the window, type `cmd` and press Enter.
+2. On the GitHub page of this fork, click **Code**, then **Download ZIP**. Right-click the file and click **Extract All**.
+3. Open the new folder, then the `source` folder in it. Click the address bar of the window, type `cmd` and press Enter.
 4. Type these commands. Press Enter after each one:
 
    ```
@@ -38,22 +38,22 @@ Your settings stay in the `settings` folder beside `play.bat`. If you delete tha
 
 ## The wheel
 
-Connect the wheel before or during the game. Then press one of its buttons, because the browser shows a wheel only after that.
+Connect the wheel before or during the game. Then press one of its buttons, because the browser shows a wheel only after that. If the wheel is unplugged during a race, the game pauses.
 
 | On the G29 | In a race | In the pictures |
 | --- | --- | --- |
 | Wheel | Steer | Turn to go to the next picture |
 | Right paddle or gas pedal | Gas | Right paddle: choose |
-| Left paddle or brake pedal | Brake, then go back | Left paddle: go back |
+| Left paddle or brake pedal | Brake. With **Auto gas** off, a car that stands drives backward | Left paddle: one step back |
 | Cross | Fire | Choose |
 | Square | Boost | |
-| Circle | Mine | Go back |
+| Circle | Mine | One step back |
 | Triangle | The sound of the driver | The sound of the driver |
 | Options | Pause | Choose |
 
-If the pedals are wrong, or you have a different wheel, press G and click **Set up**. The game asks you to press each pedal and to turn the wheel.
+If the pedals are wrong, or you have a different wheel, press **G** and click **Set up**. The game asks you to press each pedal and to turn the wheel.
 
-**Pull to the middle** makes the wheel pull back gently. It is off at the start. Click **Turn the pull on**, and the browser asks which wheel it can use. The pull works only during a race.
+**Pull to the middle** makes a G29 pull back gently. Other wheels do not have it. It is off at the start. Click **Turn the pull on**, and the browser asks which wheel it can use. The wheel pulls only during a race.
 
 ## Settings for grown-ups
 
@@ -63,7 +63,7 @@ Press **G** on the keyboard, in the pictures or in a race. This screen shows all
 - The child wants to do more: move **Steering help** down, then turn **Auto gas** off.
 - The game is too fast: move **Game speed** down.
 - The child turns the wheel too far or not far enough: change **Turn for full steering**.
-- You want play to end after some minutes: set **Break after**. The child can finish the race. Then the driver sleeps until you press G.
+- You want play to end after some minutes: set **Break after**. The child can finish the race. Then the driver sleeps until you press **G**.
 
 To play the original game with the campaign and multiplayer, click **Off: the original game**. The wheel works there too.
 
@@ -78,7 +78,7 @@ The tests drive 90 races with simulated children who do not steer, steer at rand
 
 ## License
 
-GPL-3.0-or-later, the same as the original. Refer to [NOTICE.md](NOTICE.md) and [CREDITS.md](CREDITS.md).
+GNU General Public License, version 3 or later, the same as the original. Each copy must also name alexz006 and the original game in its Credits. Refer to [NOTICE.md](NOTICE.md) and [CREDITS.md](CREDITS.md).
 
 ---
 

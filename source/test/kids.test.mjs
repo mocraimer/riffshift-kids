@@ -24,7 +24,8 @@ const side = (r) => { const C = r.cars, t = Math.max(0, C[C_TILE] < 0 ? C[C_HINT
   check(keysOf({}, 'hands off').all & GAS && !(keysOf({ gas: false, rescue: false }, 'hands off').all & (GAS | BACK)), 'auto gas drives, without it the child gives the gas');
   let still0 = 0; const still = run({ gas: false }, 'hands off', { bots: 0, each: (r, k) => { if (k[0] & RESET) still0++; } }); check(!still0 && still.time === 0, 'a child who stands still on purpose is left alone');
   let speed = 9; run({}, (r) => [0, r.tick > 700 ? BACK : 0], { bots: 0, limit: 14, each: (r) => { speed = Math.hypot(r.cars[C_VX], r.cars[C_VY]); } }); check(speed < 1, 'the brake stops the car against the auto gas', speed.toFixed(2) + ' m/s');
-  const items = keysOf({}, 'hands off').all, none = keysOf({ items: false }, 'hands off').all; check(items & BOOST && items & (FIRE | MINE) && !(none & (BOOST | FIRE | MINE)), 'boost and shots by themselves, or only by the child');
+  const items = keysOf({}, 'hands off').all, none = keysOf({ items: false }, 'hands off').all; check(items & BOOST && items & (FIRE | MINE) && !(none & (BOOST | FIRE | MINE)), 'boost and shots by themselves, or not');
+  const own = keysOf({ items: false }, () => [0, FIRE | MINE | BOOST]).all; check((own & (FIRE | MINE | BOOST)) === (FIRE | MINE | BOOST), 'the child\'s own shots and boost pass when the automatic ones are off');
   const armed = (friends) => { let shots = 0, low = Infinity, dead = 0; for (const planet of [0, 5]) run({ friends }, 'weaves', { planet, bots: 5, limit: 60, each: (r, k) => { for (let i = 1; i < r.n; i++) { if (k[i] & (FIRE | MINE)) shots++; low = Math.min(low, r.cars[i * CAR_N + C_LIFE]); if (r.cars[i * CAR_N + C_DEAD] > 0) dead++; } } }); return { shots, low, dead }; };
   const kind = armed(true), wild = armed(false); check(!kind.shots && !kind.dead && kind.low > 1e8 && wild.shots > 0, 'friendly weapons: no rival shoots, no car is wrecked', `${kind.shots} / ${wild.shots} shots`);
   const wall = (rescue) => { let resets = 0; const r = run({ rescue, help: 0 }, () => [1, 0], { bots: 0, limit: 40, each: (_, k) => { if (k[0] & RESET) resets++; } }); return resets; }; check(wall(true) > 0 && wall(false) === 0, 'a stuck car is put back on the road, unless switched off');
@@ -51,6 +52,8 @@ const side = (r) => { const C = r.cars, t = Math.max(0, C[C_TILE] < 0 ? C[C_HINT
   const raw = (saved, set) => { const kids = kidsLoad(saved), track = sim.trackMake(SEEDS[0], 0, 1), race = sim.raceMake({ track, cars: 2, laps: 1, seed: 1, desc: [{ type: 0, driver: 0 }, { type: 0, driver: 1 }], bots: [0, 1], grid: [1, 0], level: 1, money: false }); race.tick = sim.RACE_COUNT + 9; kids.race(race); set(kids, race); kids.kidsRace(race); const out = kids.kidsDrive([GAS, 55, 200]), rival = kids.kidsRival([FIRE | MINE | GAS, 3]); return out.join() === `${GAS},55,200` && rival[0] === (FIRE | MINE | GAS) && !race.auto[0] && !race.kids && kids.kidsRate() === 1 && kids.kidsLevel(2) === 2 && kids.kidsLaps(4) === 4; };
   check(raw({ on: false }, () => {}), 'mode off: nothing changes'); check(raw({}, (k, r) => { r.names = ['a', 'b']; }), 'an online race: nothing changes'); check(raw({}, (k) => k.camp(true)), 'the campaign: nothing changes');
   check(!raw({}, () => {}), 'a single race: the help acts');
+  const flip = (from) => { const k = kidsLoad({ on: from }); let said = 0; drive(k, { planet: 0, seed: SEEDS[0], limit: 9, child: (r) => { if (r.tick === 200) k.kidsSave('on', !from); return [0, 0]; }, each: (r, keys) => { if (r.tick > 210 && keys[0] & GAS) said++; } }); return said > 0; };
+  check(flip(true) && !flip(false), 'a race keeps the mode it started with when the switch is moved');
 }
 // ---- saved settings
 {

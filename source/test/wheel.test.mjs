@@ -96,8 +96,12 @@ const at = (changes) => REST.map((v, i) => changes[i] ?? v);
   p.g.wheelSave('pull', 5);
   for (const [name, end] of Object.entries({ 'lost focus': () => p.fire('blur'), 'closed page': () => p.fire('pagehide'), 'hidden page': () => { p.doc.hidden = true; p.docFire('visibilitychange'); }, 'a game that stopped drawing': () => { p.st.T += 1000; p.timers.forEach((f) => f()); } })) { go(); const was = !off(); end(); check(was && off(), 'it lets go at once: ' + name); }
   const weak = (v) => { p.g.wheelPull(0); sent.length = 0; p.g.wheelPull(v); return sent[0][4]; }; check(weak(1) < weak(5) && weak(5) < weak(10), 'the slider sets the strength');
-  hid.requestDevice = async () => []; const q = page({}, hid); check(!await q.g.wheelAllow() && /without the pull/.test(q.g.note()), 'no wheel chosen: a note'); hid.requestDevice = async () => { throw new Error('denied'); }; check(!await q.g.wheelAllow() && /does not answer/.test(q.g.note()), 'refused: a note, no error');
+  hid.requestDevice = async () => []; const q = page({}, hid); check(!await q.g.wheelAllow() && /without the pull/.test(q.g.note()), 'no wheel chosen: a note'); hid.requestDevice = async () => { throw new Error('no user gesture'); }; check(!await q.g.wheelAllow() && /with the mouse/.test(q.g.note()), 'refused without a click: a note, no error');
   check(!await page().g.wheelAllow(), 'a browser without the function: a note');
+  { // the wheel refuses to let go for a while
+    const tick = async () => { p.timers.forEach((f) => f()); await new Promise((ok) => setTimeout(ok)); }, send = dev.sendReport; hid.requestDevice = async () => [dev]; go();
+    dev.sendReport = async () => { throw new Error('busy'); }; p.g.pause(true); p.g.wheelPullFrame(); await tick(); sent.length = 0; await tick(); const none = sent.length; dev.sendReport = send; await tick(); check(!none && sent.length === 1 && off(), 'a wheel that refused to let go is told again until it does'); await tick(); check(sent.length === 1, 'and then left alone'); await p.g.wheelAllow();
+  }
   dev.sendReport = async () => { throw new Error('gone'); }; go(); p.g.wheelPull(3); await new Promise((ok) => setTimeout(ok)); check(/does not answer/.test(p.g.note()) && (p.g.wheelPull(4), true), 'a motor that fails in a race ends with a note');
 }
 console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);
