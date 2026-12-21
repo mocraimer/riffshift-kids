@@ -168,7 +168,7 @@ function voiceNew(r, me = 0) {
       finished = true;
       stop(.08);
       pending = null;
-      if (AC && optSound && optVol.all && optVol.voice && r.n > 1) announceResults();
+      if (AC && optSound && optVol.all && optVol.voice && r.n > 1 && !r.kids) announceResults();
       return;
     }
     if (!AC || !optSound || !optVol.all || !optVol.voice) { events.clear(); pending = null; return; }
@@ -178,6 +178,7 @@ function voiceNew(r, me = 0) {
     }
     let best;
     function offer(kind, i = me) {
+      if (r.kids && kind !== 'last') return;
       const priority = voiceRules[kind][0];
       if (cooldown[kind] > r.tick || (best && priority <= best.priority)) return;
       best = { kind, i, priority, until: r.tick + [0, 0, 1, 1.5, 2][priority] * SIM_HZ };

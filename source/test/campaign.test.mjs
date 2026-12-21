@@ -5,16 +5,17 @@ import * as sim from '../../server/sim.mjs';
 
 const source = readFileSync(new URL('../src/campaign.js', import.meta.url), 'utf8');
 const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+const kids = readFileSync(new URL('../src/kids.js', import.meta.url), 'utf8');
 const cache = main.slice(main.indexOf('const tracks ='),main.indexOf('// swap a car'));
 const last = sim.PLANETS.length - 1, mustang = sim.CAR_TYPES.findIndex(c => c.id === 'mustang');
 const devil = sim.CAR_TYPES.findIndex(c => c.id === 'devildriver');
 const save = { v: 1, up: {}, car: 0, money: 100000, driver: 0, planet: last, track: 7, points: 2000,
   ps: sim.PLANETS.map(() => 1), done: sim.PLANETS.map((_, i) => +(i < last)) };
-const store = new Map(), els = {};
+const store = new Map([['kids', '{"on":false}']]), els = {};
 const shows = [];
 function load(data) {
   store.set('scrapCamp', JSON.stringify(data));
-  return runInNewContext(source + '\n' + cache + '\n({ campForm, campCircuitSeed, selectedSeed: () => lastCircuit?.seed, trackOf, ending: campEnding, camp, applyLocalBotTuning, campFinish, campCars, raceCars, localCar, campRace, singleRivals, shopOf, CHARGE_MAX, takeCar, extraTrade, shelf: advanced => { advancedShop = advanced; return extraShop(shopOf(camp.car), camp.ch.extras || []); }, buy: t => { campSee = t; return campAct("buy"); }, note: () => campRes.note, act: campAct, car: () => optCar, html: () => $("cg").innerHTML, single: () => { campScr = "single"; campDraw(); } })', {
+  return runInNewContext(source + '\n' + kids + '\n' + cache + '\n({ campForm, campCircuitSeed, selectedSeed: () => lastCircuit?.seed, trackOf, ending: campEnding, camp, applyLocalBotTuning, campFinish, campCars, raceCars, localCar, campRace, singleRivals, shopOf, CHARGE_MAX, takeCar, extraTrade, shelf: advanced => { advancedShop = advanced; return extraShop(shopOf(camp.car), camp.ch.extras || []); }, buy: t => { campSee = t; return campAct("buy"); }, note: () => campRes.note, act: campAct, car: () => optCar, html: () => $("cg").innerHTML, single: () => { campScr = "single"; campDraw(); } })', {
     replayTake() {}, replayRest() {}, replayOffer() {}, replayOpen: async () => 0, replayLoad: async () => new Map(), replayShow: (clips, who) => who, endingOn: false, endingRun: async (show) => { shows.push(await show); }, voiceNew() {}, musicStop() {}, raceNew: async () => 0, document: { createElement: () => ({ getContext: () => null }) }, track: null, icon: name => name, getComputedStyle: () => ({}),
     ...sim, PAINTS: Array(8), optDriver: 0, innerWidth: 1280, innerHeight: 720, addEventListener() {},
     facePosition: () => "0 0", optLevel: 1, optCar: 0, optPlanet: data.planet, optLaps: 3, optBots: 5, optPaint: 0, raceSeed: 1, $: (id) => els[id] ??= { addEventListener() {}, appendChild() {}, querySelectorAll() { return []; }, style: { setProperty() {} } },

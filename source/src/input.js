@@ -52,12 +52,12 @@ function padRead(p) {
 }
 // once a frame: menus, pause and camera
 // no gamepad input while the window is hidden or out of focus
-function padDrop() { pad = null; padOld = padBlock = 0; padAway = true; gasAt = -1e9; gasTwice = false; navHold('', performance.now()); }
+function padDrop() { pad = wheel = null; padOld = padBlock = 0; padAway = true; gasAt = -1e9; gasTwice = false; navHold('', performance.now()); }
 addEventListener('blur', padDrop); addEventListener('pagehide', padDrop);
 document.addEventListener('visibilitychange', () => { if (document.hidden) padDrop(); });
 function padFrame(t) {
   if (document.hidden || !document.hasFocus()) return padDrop();
-  const list = Array.from(navigator.getGamepads ? navigator.getGamepads() : []).filter((p) => p && p.connected), got = list.map((p) => [p, padRead(p)]);
+  const all = Array.from(navigator.getGamepads ? navigator.getGamepads() : []).filter((p) => p && p.connected), list = all.filter((p) => !wheelMap(p)), got = list.map((p) => [p, padRead(p)]);
   for (const i in padFree) if (!list.some((p) => p.index === +i)) delete padFree[i]; // a new device proves its rest anew
   for (const [p, r] of got) if (r.mask || r.dir) { padId = p.index; break; }
   const own = got.find(([p]) => p.index === padId) || got.find(([p]) => p.mapping === 'standard') || got[0]; pad = own ? own[1] : null;
@@ -70,6 +70,7 @@ function padFrame(t) {
     if (hit & padBits('gas')) gasTap(t);
     if (hit & padBits('pause')) KEY_ONCE.Escape(); else if (hit & padBits('cam')) KEY_ONCE.cam();
   } else { gasTwice = false; gasAt = -1e9; padBlock = mask & padBits('fire', 'mine', 'boost'); if (keyWait) { keysPad(hit); navHold(dir, t); } else menuPad(dir, hit, t); } // ignore buttons held since the menu
+  wheelFrame(all.find(wheelMap), t);
 }
 // Constant steering rate at a given speed.
 function digitalSteer(direction, car, state) {
@@ -101,6 +102,13 @@ function inputKeys(out) {
     const ax = abs(x) < 0.12 ? 0 : sign(x) * ((abs(x) - 0.12) / 0.88) ** 1.5;
     if (any('left') || any('right')) s = any('right') ? -1 : 1;
     else if (abs(ax) > abs(s)) { s = -ax; stick = true; }
+  }
+  if (wheel) {
+    for (const [a, bit] of [['fire', IN_FIRE], ['boost', IN_BOOST], ['mine', IN_MINE]]) if (wheel.on(a)) b |= bit;
+    if (!up && !dn) { // held arrows drive in place of the pedals
+      if (wheel.brake > 0 && wheel.brake >= wheel.gas) { b = b & ~IN_ACCEL | IN_BACK; lb = wheel.brake; } else if (wheel.gas > 0) { b = b & ~IN_BACK | IN_ACCEL; lg = wheel.gas; }
+    }
+    if (abs(wheel.x) > abs(s)) { s = -wheel.x; stick = true; }
   }
   if (touchOn) {
     const T = touchKeys(); b |= T.b; if (T.b & IN_BACK) b &= ~IN_ACCEL;

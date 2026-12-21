@@ -2,6 +2,10 @@
 
 RIFFSHIFT, Copyright (C) 2026 alexz006. Licensed under GPL-3.0-or-later, without any warranty. Full text: [LICENSE](LICENSE).
 
+## This is a changed version
+
+RIFFSHIFT for kids is based on RIFFSHIFT by alexz006, https://github.com/alexz006/riffshift. It was changed in December 2026: a mode for small children, support for a steering wheel, and a file that starts the game on Windows. The changes have the same license, GPL-3.0-or-later. The changed source code is at https://github.com/mocraimer/riffshift-kids. The git history shows each change and its date.
+
 ## Attribution
 
 Additional term under section 7(b) of the GPL, version 3. It covers the material by alexz006, not the parts taken from rrr3d or the other code listed below.

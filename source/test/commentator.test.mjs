@@ -123,4 +123,12 @@ bank.delete('names/katrina');
 r.onCue('mine', 0);
 advance();
 assert.deepEqual(played, ['mine']);
+// Kids mode: only the last lap, whatever happens to the car, and no results
+const said = (kids) => {
+  reset(3); r.kids = kids; r.place.reverse(); advance();
+  for (const kind of Object.keys(rules)) { r.onCue?.(kind, 0); advance(sim.SIM_HZ * 5); }
+  C[sim.C_LIFE] = 5; advance(sim.SIM_HZ * 5); C[sim.C_LAPS] = r.laps; advance(sim.SIM_HZ * 5); C[sim.C_FIN] = r.tick; advance(sim.SIM_HZ * 20);
+  return [...new Set(played)];
+};
+assert(said(false).length > 5); assert.deepEqual(said(true), ['last_lap']);
 console.log('PASS announcer timing, priorities, driver names, missing audio and podium');

@@ -516,7 +516,7 @@ function compareTracks() {
     box.style.opacity = '1';
   }, 180);
 }
-const OPT_TABS = { game: 'Game', detail: 'Graphics', sound: 'Sound', tracks: 'Tracks', bots: 'Bot tuning', keys: 'Controls' };
+const OPT_TABS = { kids: 'Kids', game: 'Game', detail: 'Graphics', sound: 'Sound', tracks: 'Tracks', bots: 'Bot tuning', keys: 'Controls' };
 const optTabs = (st) => Object.entries(OPT_TABS).map(([id, t]) => cBtn('otab:' + id, t, id === optTab ? 'on' : '', false, st)).join('');
 let gfxBusy = false, gfxNotice = '', fpsPick = null, fpsPickOwn = false;
 // The frame rate waits for Apply. A new preset brings its rate, unless the player chose one after it.
@@ -555,14 +555,14 @@ function gamePanel() {
 function optBody() {
   const V = [['all', 'Master'], ['music', 'Music'], ['voice', 'Voices'], ['engine', 'Engine'], ['fx', 'Effects']];
   const box = (inner) => '<div class="p col" style="width:520px;gap:12px">' + inner + '</div>';
-  return optTab === 'game' ? gamePanel() : optTab === 'tracks' ? trackSliders() : optTab === 'keys' ? keysDraw() : optTab === 'bots' ? botSliders() : optTab === 'sound' ? box(
+  return optTab === 'kids' ? kidsPanel() : optTab === 'game' ? gamePanel() : optTab === 'tracks' ? trackSliders() : optTab === 'keys' ? keysDraw() : optTab === 'bots' ? botSliders() : optTab === 'sound' ? box(
      `<div class=k>Sound</div><div class=r style="gap:6px">${cBtn('snd:1', 'On', optSound ? 'on' : '', false, 'flex:1;font-size:22px;min-height:42px')}${cBtn('snd:0', 'Off', optSound ? '' : 'on', false, 'flex:1;font-size:22px;min-height:42px')}</div>` +
      V.map((q) => `<label class=r style="align-items:center"><span style="width:80px">${q[1]}</span><input type=range min=0 max=100 value="${round(optVol[q[0]] * 100)}" data-v="${q[0]}" style="flex:1;accent-color:#ffd23f"></label>`).join('')) : gfxPanel();
 }
 const creditsPanel = () => '<div class="p col cred"><div class=k>Credits</div>' + CREDITS.map(([name, what, url]) => {
   const text = `<div class=h>${name}</div><div class=d>${what}</div>`;
   return url ? `<a href="${url}" target=_blank rel=noopener>${text}<div class=c>${url.slice(8)}</div></a>` : `<div>${text}</div>`;
-}).join('') + '<div class=tip><div class=h>RIFFSHIFT by alexz006</div><div class=d>The page of the game: <a class=c href="https://wasd.fly/riffshift/" target=_blank rel=noopener>wasd.fly/riffshift</a></div><div class=d>Source code, GPL-3.0: <a class=c href="https://github.com/alexz006/riffshift" target=_blank rel=noopener>github.com/alexz006/riffshift</a></div></div><div class=ends>' + (canInstall() ? cBtn('install', icon('install') + 'Install', 'g') : '') + `<a class=coffee href="https://wasd.fly/donate/" target=_blank rel=noopener>${icon('coffee')}Buy me a coffee</a></div></div>`;
+}).join('') + '<div class=tip><div class=h>Based on RIFFSHIFT by alexz006</div><div class=d>Source code of this changed version: <a class=c href="https://github.com/mocraimer/riffshift-kids" target=_blank rel=noopener>github.com/mocraimer/riffshift-kids</a></div><div class=d>The original, RIFFSHIFT by alexz006: <a class=c href="https://wasd.fly/riffshift/" target=_blank rel=noopener>wasd.fly/riffshift</a>, source code, GPL-3.0: <a class=c href="https://github.com/alexz006/riffshift" target=_blank rel=noopener>github.com/alexz006/riffshift</a></div></div><div class=ends>' + (canInstall() ? cBtn('install', icon('install') + 'Install', 'g') : '') + `<a class=coffee href="https://wasd.fly/donate/" target=_blank rel=noopener>${icon('coffee')}Buy me a coffee</a></div></div>`;
 let optFrom = 'pause';
 const optScreen = () => cTop('Options', '') + '<div class=r style="flex:1;min-height:0;align-items:flex-start"><div class=col style="width:200px;gap:8px">' + optTabs('text-align:left') + '</div><div class=col style="flex:1;min-width:0' + (optTab === 'game' ? ';align-items:flex-end' : '') + '">' + optBody() +
   `</div></div><div class=r style="justify-content:flex-end">${cBtn('optback', 'Back')}</div>`;
@@ -575,6 +575,7 @@ function campDraw() {
     <div class=c style="font-size:14px;line-height:1.2;white-space:nowrap">${DRIVERS[id].perk.split(' · ').join('<br>')}</div>${detail}</div></div>`;
   const who = () => `${pilotCard(camp.driver)}<span class=m>${money(camp.money)}</span>`;
   if (s.startsWith('mp')) h = mpDraw(s);
+  else if (s.startsWith('kids')) h = kidsDraw(s);
   else if (s === 'main') {
     const mi = (a, ic, t, cls) => cBtn(a, `<i>${icon(ic)}</i>${t}`, cls);
     h = '<div class=r style="flex:1;gap:30px;padding:14px 10px 0"><div class="col menuList" style="width:440px;gap:10px"><div class=h>RIFFSHIFT</div><div class=hz style="width:400px"></div><div class=d>Interplanetary Combat Racing</div>' +
@@ -663,11 +664,11 @@ function campDraw() {
   $('cg').innerHTML = h;
   if (caret) { const field = $('mpn'); if (field && !field.disabled) { field.focus(); field.setSelectionRange(caret[0], caret[1]); } }
   if (optTab === 'tracks' && $('trackCompare')) compareTracks();
-  if (s === 'single' || s === 'pl' || s === 'mpmake' || s === 'mproom' || s === 'mplist') mountPlanets($('cg'));
+  if (s === 'single' || s === 'pl' || s === 'mpmake' || s === 'mproom' || s === 'mplist' || s === 'kids') mountPlanets($('cg'));
   if (s === 'single') $('sct').appendChild(tp);
 }
 // per screen: backdrop dim, car side
-const CAMP_DIM = { mp: 0.8, mpme: 0.8, mpmake: 0.8, mplist: 0.8, mproom: 0.35, mpopt: 0.8, main: 0.55, new: 0.8, res: 0.62, pl: 0.94, pause: 0.62, shop: 0.35, pad: 0.22, gar: 0.15, single: 0.15, opt: 0.8 }, CAMP_OFF = { gar: -0.2, pad: 0.02, shop: 0.3, single: 0.02 };
+const CAMP_DIM = { mp: 0.8, mpme: 0.8, mpmake: 0.8, mplist: 0.8, mproom: 0.35, mpopt: 0.8, main: 0.55, new: 0.8, res: 0.62, pl: 0.94, pause: 0.62, shop: 0.35, pad: 0.22, gar: 0.15, single: 0.15, opt: 0.8, kids: 0.6, kidspause: 0.62, kidsrest: 0.96 }, CAMP_OFF = { gar: -0.2, pad: 0.02, shop: 0.3, single: 0.02 };
 let optTab = 'game', optLevel = localLevel(+kept('scrapLevel', DEFAULT_LEVEL)); // single race difficulty 0..2
 const campDim = () => { $('cb').style.opacity = camSee() >= 0 ? 0.12 : CAMP_DIM[campScr]; };
 function campShow(scr) {
@@ -691,6 +692,7 @@ async function campAct(a) {
   const [k, v, w] = a.split(':');
   if (k.startsWith('mp')) return mpAct(k, v, w);
   if (k === 'scr') { if (v === 'gar') { campSee = campCars().includes(camp.car) ? camp.car : 0; await campView(campSee); campThumbs(); } if (v === 'shop') campMsg = ''; if (v === 'new') { campDr = optDriver; campLv = DEFAULT_LEVEL; } campShow(v); return; }
+  if (k === 'kids') return kidsAct(v, w);
   if (k === 'credits') { mainSee = mainSee === k || (mainSee === 'install' && v !== 'back') ? '' : k; keyWait = null; keyNote = ''; campDraw(); return; }
   if (k === 'install') return installAct(v);
   if (k === 'reload') { location.replace(location.pathname + (QS.has('app') ? '?app&fresh' : '?fresh')); return; }
@@ -698,7 +700,7 @@ async function campAct(a) {
   if (k === 'camv') { optCam = +v; keep('scrapCam', optCam); campDraw(); return; }
   if (k === 'foes') { optFoes = v === '1'; keep('scrapFoes', v); campDraw(); return; }
   if (k === 'resetCam') { for (const f in camFields) if (camFields[f][1] === optCam) camSet[f] = CAM_DEFAULT[f]; keep('scrapCamSet', JSON.stringify(camSet)); campDraw(); return; }
-  if (k === 'optback') { campShow(campScr !== 'mpopt' ? optFrom : mpBack === 'mproom' && !mpRoom ? 'mp' : mpBack); return; }
+  if (k === 'optback') { if (campScr !== 'mpopt') return kidsBack(optFrom); campShow(mpBack === 'mproom' && !mpRoom ? 'mp' : mpBack); return; }
   if (k === 'resetTracks') {
     for (const key of Object.keys(trackFields)) {
       trackOffsets[key] = TRACK_DEFAULT[key];

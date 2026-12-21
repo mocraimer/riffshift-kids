@@ -1,9 +1,9 @@
 // Menus by arrow keys and gamepad: one marked button, kept through redraws.
 let navOn = false, navName = '', navBox = null, navScreen = '', navQuiet = 0, navHeld = '', navNext = 0;
-const NAV_BACK = ['skip', 'credits:back', 'resume', 'optback', 'after', 'scr:main', 'mpscr:mp', 'scr:pad', 'mpleave', 'mpexit', 'exit'];
+const NAV_BACK = ['kids:back', 'skip', 'credits:back', 'resume', 'optback', 'after', 'scr:main', 'mpscr:mp', 'scr:pad', 'mpleave', 'mpexit', 'exit'];
 const NAV_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 function navScope() { return body.classList.contains('f') ? $('f') : body.classList.contains('k') ? $('cg') : null; }
-const navItems = (scope) => [...scope.querySelectorAll('button, [data-a], a[href], input, #tp canvas')].filter((e) => !e.disabled && e.dataset.a !== '' && e.getBoundingClientRect().width > 0);
+const navItems = (scope) => [...scope.querySelectorAll('button, [data-a], a[href], input, #tp canvas')].filter((e) => !e.disabled && !e.classList.contains('grown') && e.dataset.a !== '' && e.getBoundingClientRect().width > 0);
 const navId = (e) => e.dataset.a || e.id || e.dataset.v || e.dataset.bot || e.dataset.track || e.dataset.cam || e.href || 'map' + [...e.parentNode.children].indexOf(e);
 const navMid = (r) => [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
 // Nearest box in a direction: distance along it plus three times the sideways step.

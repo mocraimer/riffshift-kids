@@ -1,3 +1,89 @@
+# RIFFSHIFT for kids
+
+A version of [RIFFSHIFT](https://github.com/alexz006/riffshift) by alexz006 that small children can play with a steering wheel. The game helps with the steering, the gas and the weapons. You choose how much.
+
+This is a fork by a parent. It is not the official game, and alexz006 did not make or check these changes. An AI (Claude) wrote most of them. The original game is at https://riffshift.wasd.fly.
+
+## What is different
+
+- **Pictures in place of menus.** A child chooses a driver, a planet, a car and a color. It is not necessary to read. The drivers are a panda, a bunny, a lion, a fairy, a princess and a robot.
+- **Steering help from 0 to 10.** At 0 the child steers alone. At 10 the car drives by itself.
+- **Automatic gas, boost and weapons.** The brake always works.
+- **Friendly weapons.** The other cars do not shoot, and no car breaks.
+- **Back on the road.** A car that falls or gets stuck comes back, and gets full steering help for a few seconds.
+- **A party for each child at the finish.** The game does not show who was last.
+- **The Logitech G29 works.** You can set up other wheels in the game.
+- **You can help.** While the child has the wheel or a gamepad, hold an arrow key to drive for them.
+
+## Start it on Windows
+
+You need Windows, Google Chrome or Microsoft Edge, and a graphics card that can show WebGPU. Most computers from the last few years can.
+
+1. Install [Node.js](https://nodejs.org), version 22.24 or newer.
+2. On the GitHub page of this fork, click **Code**, then **Download ZIP**. Extract the file.
+3. Open the `source` folder. Click the address bar of the window, type `cmd` and press Enter.
+4. Type these commands. Press Enter after each one:
+
+   ```
+   npm install
+   npm run build
+   ```
+
+5. Go back to the main folder and double-click `play.bat`. If Windows asks whether to run the file, click **Run**. The game opens full screen.
+6. The first time, the game asks for the graphics quality. Click one with the mouse. You can change it later in the settings.
+
+You do steps 1 to 4 only once. After that the game does not need the internet. To close the game, press Alt+F4.
+
+Your settings stay in the `settings` folder beside `play.bat`. If you delete that folder, the game starts with new settings.
+
+## The wheel
+
+Connect the wheel before or during the game. Then press one of its buttons, because the browser shows a wheel only after that.
+
+| On the G29 | In a race | In the pictures |
+| --- | --- | --- |
+| Wheel | Steer | Turn to go to the next picture |
+| Right paddle or gas pedal | Gas | Right paddle: choose |
+| Left paddle or brake pedal | Brake, then go back | Left paddle: go back |
+| Cross | Fire | Choose |
+| Square | Boost | |
+| Circle | Mine | Go back |
+| Triangle | The sound of the driver | The sound of the driver |
+| Options | Pause | Choose |
+
+If the pedals are wrong, or you have a different wheel, press G and click **Set up**. The game asks you to press each pedal and to turn the wheel.
+
+**Pull to the middle** makes the wheel pull back gently. It is off at the start. Click **Turn the pull on**, and the browser asks which wheel it can use. The pull works only during a race.
+
+## Settings for grown-ups
+
+Press **G** on the keyboard, in the pictures or in a race. This screen shows all the help and its values. You can change it at any time.
+
+- The child hits the edge of the road often: move **Steering help** up.
+- The child wants to do more: move **Steering help** down, then turn **Auto gas** off.
+- The game is too fast: move **Game speed** down.
+- The child turns the wheel too far or not far enough: change **Turn for full steering**.
+- You want play to end after some minutes: set **Break after**. The child can finish the race. Then the driver sleeps until you press G.
+
+To play the original game with the campaign and multiplayer, click **Off: the original game**. The wheel works there too.
+
+## What was not tested
+
+- Nobody drove a race with a real wheel yet. The positions that a G29 sends were read from a real one, but the races were driven with a simulated one.
+- The order of the pedals comes from descriptions of the G29. **Set up** corrects it.
+- The pull was never tried on a real wheel. The programs of Logitech can change how it feels.
+- Two children cannot play at the same time on one screen.
+
+The tests drive 90 races with simulated children who do not steer, steer at random, hold the wheel to one side or brake at the wrong time. With the settings of a new player, all of them finish.
+
+## License
+
+GPL-3.0-or-later, the same as the original. Refer to [NOTICE.md](NOTICE.md) and [CREDITS.md](CREDITS.md).
+
+---
+
+The text below is the README of the original game.
+
 # RIFFSHIFT
 
 RIFFSHIFT is a combat racing game. It operates in a browser with WebGPU.

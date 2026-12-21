@@ -93,7 +93,7 @@ function hudFrame(race, me, cars) {
   c.strokeStyle = '#171322'; c.lineWidth = 2 * scale; c.stroke();
   c.fillStyle = '#171322'; c.font = `900 ${round(radius * 1.48)}px Rubik, sans-serif`;
   c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-  c.fillText(String(race.place[me] + 1), x, y + radius * .53, radius * 1.52);
+  if (!race.kids) c.fillText(String(race.place[me] + 1), x, y + radius * .53, radius * 1.52);
 }
 // statistics line: frame rate, worst and late frames, GPU time, render size
 let statN = 0, statT = 0, statMax = 0, statMin = 1e9, statPer = 1e9, statLate = 0, statTot = 0;

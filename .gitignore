@@ -17,3 +17,6 @@ __pycache__/
 # music
 /mp3/*
 !/mp3/README.md
+
+# settings of the browser that play.bat starts
+/settings/
