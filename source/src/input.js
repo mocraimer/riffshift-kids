@@ -52,13 +52,14 @@ function padRead(p) {
 }
 // once a frame: menus, pause and camera
 // no gamepad input while the window is hidden or out of focus
-function padDrop() { pad = wheel = null; padOld = padBlock = 0; padAway = true; gasAt = -1e9; gasTwice = false; navHold('', performance.now()); }
+function padDrop() { seatNow.clear(); seatOld.clear(); pad = wheel = null; padOld = padBlock = 0; padAway = true; gasAt = -1e9; gasTwice = false; navHold('', performance.now()); }
 addEventListener('blur', padDrop); addEventListener('pagehide', padDrop);
 document.addEventListener('visibilitychange', () => { if (document.hidden) padDrop(); });
 function padFrame(t) {
   if (document.hidden || !document.hasFocus()) return padDrop();
   const all = Array.from(navigator.getGamepads ? navigator.getGamepads() : []).filter((p) => p && p.connected), list = all.filter((p) => !wheelMap(p)), got = list.map((p) => [p, padRead(p)]);
   for (const i in padFree) if (!list.some((p) => p.index === +i)) delete padFree[i]; // a new device proves its rest anew
+  if (seatFrame(got, all.find(wheelMap), t)) return;
   for (const [p, r] of got) if (r.mask || r.dir) { padId = p.index; break; }
   const own = got.find(([p]) => p.index === padId) || got.find(([p]) => p.mapping === 'standard') || got[0]; pad = own ? own[1] : null;
   const mask = pad ? pad.mask : 0; let dir = pad ? pad.dir : '';

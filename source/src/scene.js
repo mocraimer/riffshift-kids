@@ -157,14 +157,15 @@ function sceneScale(scale) {
   sceneSize(true);
 }
 let smokeBG = null; const smokeBGL = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: SS.FRAGMENT, texture: { sampleType: 'depth', multisampled: MSAA > 1 } }] }); // frame depth for smoke
-let W = 0, Hh = 0, tMS = null, tHDR = null, tDepth = null, glow = [], compBG = null;
+let viewCols = 1, W = 0, Hh = 0, tMS = null, tHDR = null, tDepth = null, glow = [], compBG = null;
 const tBlack = tex(1, 1, HDR, TU.TEXTURE_BINDING);
 const postBG = (pipe, view) => device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: view }, { binding: 1, resource: sLin }] });
 function sceneSize(force = false) {
-  const dpr = min(devicePixelRatio || 1, 2) * UP, qw = QS.get('w'), qh = QS.get('h');
-  const w = max(16, qw ? round(+qw * UP) : round(canvas.clientWidth * dpr)), h = max(16, qh ? round(+qh * UP) : round(canvas.clientHeight * dpr));
-  if (!force && w === W && h === Hh) return;
-  W = w; Hh = h; const ow = FSR ? round(w / UP) : w, oh = FSR ? round(h / UP) : h; canvas.width = ow; canvas.height = oh; if (sceneTr) panoSet(sceneTr.planet);  for (const t of [tMS, tHDR, tDepth, tOff, ...glow.map((g) => g.t)]) if (t) t.destroy();
+  const dpr = min(devicePixelRatio || 1, 2) * UP, qw = QS.get('w'), qh = QS.get('h'), [cols, rows] = viewGrid(); // W and Hh are the size of one view
+  const w = max(16, qw ? round(+qw * UP) : round(canvas.clientWidth / cols * dpr)), h = max(16, qh ? round(+qh * UP) : round(canvas.clientHeight / rows * dpr));
+  if (!force && w === W && h === Hh && cols === viewCols) return;
+  viewCols = cols;
+  W = w; Hh = h; const ow = FSR ? round(w / UP) : w, oh = FSR ? round(h / UP) : h; canvas.width = ow * cols; canvas.height = oh * rows; if (sceneTr) panoSet(sceneTr.planet);  for (const t of [tMS, tHDR, tDepth, tOff, ...glow.map((g) => g.t)]) if (t) t.destroy();
   tHDR = tex(w, h, HDR, TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING);
   for (const target of aaTargets) target.destroy();
   aaTargets.length = aaGroups.length = 0;
@@ -185,7 +186,7 @@ function sceneSize(force = false) {
   tMS = MSAA > 1 ? tex(w, h, HDR, TU.RENDER_ATTACHMENT, { samples: MSAA }) : null;
   tDepth = tex(w, h, DEPTH, TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING, { samples: MSAA });
   smokeBG = device.createBindGroup({ layout: smokeBGL, entries: [{ binding: 0, resource: tDepth.createView() }] });
-  if (OFF) tOff = tex(ow, oh, FMT, TU.RENDER_ATTACHMENT | TU.COPY_SRC);
+  tOff = null; if (OFF || cols > 1) tOff = tex(ow, oh, FMT, TU.RENDER_ATTACHMENT | TU.COPY_SRC);
   glow = [];
   for (let k = 0; k < BLOOM_LV; k++) { const t = tex(max(1, w >> (k + 1)), max(1, h >> (k + 1)), HDR, TU.RENDER_ATTACHMENT | TU.TEXTURE_BINDING), v = t.createView(); glow.push({ t, v, down: null, up: null }); }
   const hdrV = tHDR.createView();
@@ -827,10 +828,11 @@ function sceneDraw(cam, race, cars, lamps, time) {
   const post = (pipe, bgr, view, load) => { const p = e.beginRenderPass({ colorAttachments: [{ view, loadOp: load ? 'load' : 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] }] }); p.setPipeline(pipe); p.setBindGroup(0, bgr); p.draw(3); p.end(); };
   glow.forEach((g, i) => post(i ? pBloomD : pBloom0, g.down, g.v));
   for (let i = glow.length - 1; i > 0; i--) post(pBloomU, glow[i].up, glow[i - 1].v, true);
-  const output = OFF ? tOff.createView() : ctx.getCurrentTexture().createView();
+  const output = tOff ? tOff.createView() : ctx.getCurrentTexture().createView();
   const scene = upTargets[0]?.createView() ?? output;
   post(pComp, compBG, aaTargets[0]?.createView() ?? scene);
   aaPipes.forEach((pipe, k) => post(pipe, aaGroups[k], aaTargets[k + 1]?.createView() ?? scene));
   upPipes.forEach((pipe, k) => post(pipe, upGroups[k], upTargets[k + 1]?.createView() ?? output));
+  if (!OFF && tOff) { const [cols] = viewGrid(); e.copyTextureToTexture({ texture: tOff }, { texture: ctx.getCurrentTexture(), origin: [viewNow % cols * tOff.width, (viewNow / cols | 0) * tOff.height] }, [tOff.width, tOff.height]); }
   gpuMark(e, 1); Q.submit([e.finish()]); gpuRead();
 }

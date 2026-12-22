@@ -70,7 +70,8 @@ function hudFrame(race, me, cars) {
   }
   // the map turns to keep the road under the car heading up
   const now = performance.now(), t = cars[o + C_TILE] < 0 ? cars[o + C_HINT] : cars[o + C_TILE]; let yaw = hudMapA ?? 0;
-  if (t >= 0) { const j = (t + 1) % tr.n, part = clamp(trackCoord(tr, t, cars[o + C_PX], cars[o + C_PY]), 0, 1); yaw = atan2(mix(tr.dy[t], tr.dy[j], part), mix(tr.dx[t], tr.dx[j], part)); }
+  if (race.views > 1) yaw = 0; // everybody's map stands still
+  else if (t >= 0) { const j = (t + 1) % tr.n, part = clamp(trackCoord(tr, t, cars[o + C_PX], cars[o + C_PY]), 0, 1); yaw = atan2(mix(tr.dy[t], tr.dy[j], part), mix(tr.dx[t], tr.dx[j], part)); }
   if (hudMapA === null) hudMapA = yaw; else { const turn = yaw - hudMapA; hudMapA += atan2(sin(turn), cos(turn)) * (1 - exp(-min(now - hudMapT, 100) * .0025)); }
   hudMapT = now;
   const c = cv.getContext('2d'), hudMapK = hudMapF.k, hudMapX = hudMapF.x, hudMapY = hudMapF.y, half = px / 2, ca = sin(hudMapA) * hudMapZ, sa = -cos(hudMapA) * hudMapZ;
@@ -78,13 +79,14 @@ function hudFrame(race, me, cars) {
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, px, px); c.setTransform(ca, sa, -sa, ca, half - half * ca + half * sa, half - half * sa - half * ca); mapRoad(c, tr, hudMapF, px); c.setTransform(1, 0, 0, 1, 0, 0);
   // mines on the road
   c.fillStyle = '#ff3b1f'; for (let m = 0; m < MINE_MAX; m++) if (race.mines[m * MINE_N + M_T] > 0) { const [mx, my] = at(race.mines[m * MINE_N + M_X], race.mines[m * MINE_N + M_X + 1]); c.fillRect(mx - px * 0.012, my - px * 0.012, px * 0.024, px * 0.024); }
-  for (let i = race.n - 1; i >= 0; i--) {
-    if (i === me) continue;
+  for (let i = race.n - 1; i >= 0; i--) { // children in one place show as rings
+    if (i === me && !(race.views > 1)) continue;
     const q = i * CAR_N, p = paintOf(race, i);
-    const [rx, ry] = at(cars[q + C_PX], cars[q + C_PY]); c.beginPath(); c.arc(rx, ry, px * .03, 0, TAU);
+    const [rx, ry] = at(cars[q + C_PX], cars[q + C_PY]); c.beginPath(); c.arc(rx, ry, px * (race.views > 1 && i < race.views ? .035 + .026 * i : .03), 0, TAU);
     c.fillStyle = `rgb(${p.map((x) => round(sqrt(x) * 255)).join()})`; c.fill();
     c.lineWidth = px * .012; c.strokeStyle = '#fff'; c.stroke();
   }
+  if (race.views > 1) return;
   // Keep the entire number visible at the edge, including on the smaller touch map.
   const scale = px / width, radius = clamp(px * .076, 9 * scale, 18 * scale), pad = radius + 2 * scale;
   const [ox, oy] = at(cars[o + C_PX], cars[o + C_PY]), x = clamp(ox, pad, px - pad), y = clamp(oy, pad, px - pad);

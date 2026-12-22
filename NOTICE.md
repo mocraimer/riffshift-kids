@@ -4,7 +4,7 @@ RIFFSHIFT, Copyright (C) 2026 alexz006. Licensed under GPL-3.0-or-later, without
 
 ## This is a changed version
 
-RIFFSHIFT for kids is based on RIFFSHIFT by alexz006, https://github.com/alexz006/riffshift. It was changed in December 2026: a mode for small children, support for a steering wheel, and a file that starts the game on Windows. The changes have the same license, GPL-3.0-or-later. The changed source code is at https://github.com/mocraimer/riffshift-kids. The git history shows each change and its date.
+RIFFSHIFT for kids is based on RIFFSHIFT by alexz006, https://github.com/alexz006/riffshift. It was changed in December 2026: a mode for small children, split screen for up to four players, support for a steering wheel, and a file that starts the game on Windows. The changes have the same license, GPL-3.0-or-later. The changed source code is at https://github.com/mocraimer/riffshift-kids. The git history shows each change and its date.
 
 ## Attribution
 

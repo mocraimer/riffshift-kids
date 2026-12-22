@@ -11,6 +11,7 @@ This is a fork by a parent. It is not the official game, and alexz006 did not ma
 - **Auto gas** and **Auto boost, fire.** The child only has to steer. The brake still stops the car. Only just before a jump the game ignores it, because a slow car falls.
 - **Friendly weapons.** The other cars do not shoot, and no car breaks.
 - **Back on the road.** A car that falls or gets stuck comes back. Then it gets full steering help for a few seconds.
+- **Two to four children on one screen.** Each child has a view, a control and a steering help of their own: refer to *Two to four children*.
 - **A party for each child at the finish.** The game does not show who was last.
 - **Made for the Logitech G29.** You can set up other wheels in the game. Nobody drove a race with a real wheel yet: refer to *What was not tested*.
 - **You can help.** While the child has the wheel or a gamepad, hold an arrow key to drive for them.
@@ -55,6 +56,29 @@ If the pedals are wrong, or you have a different wheel, press **G** and click **
 
 **Pull to the middle** makes a G29 pull back gently. Other wheels do not have it. It is off at the start. Click **Turn the pull on**, and the browser asks which wheel it can use. The wheel pulls only during a race.
 
+## Two to four children
+
+Each child needs a control: a wheel, a gamepad, the arrow keys, or the W, A, S and D keys. You can mix them.
+
+1. On the picture *Who drives?*, player 1 presses a button on their control.
+2. Each other child presses a button on their own control. The screen divides, and each child gets a view with a colour around it. Press **K** to add a child on the keyboard. If there is no wheel or gamepad, one press of **K** makes two players.
+3. Each child chooses a driver. Then player 1 chooses the planet for all. Then each child chooses a car and a colour.
+4. The race starts when all are ready.
+
+The keys for two children on one keyboard:
+
+| Keyboard | Steer | Gas and brake | Fire | Boost | Mine | In the pictures |
+| --- | --- | --- | --- | --- | --- | --- |
+| Arrow keys | Left, Right | Up, Down | Space | Right Shift | | Up: choose. Down: one step back |
+| W A S D | A, D | W, S | F | Left Shift | E | W: choose. S: one step back |
+
+- To leave, a child goes one step back on the picture *Who drives?*. **Esc** on that picture goes back to one player.
+- Each child has their own steering help. Player 1 starts at 7, players 2 to 4 start at 9. Press **G** to change it. Each row shows the driver of the child.
+- You can drive for one child at a time with the arrow keys. During the race, press **1**, **2**, **3** or **4** to choose the child. You cannot do this while a child plays with the arrow keys.
+- If a control is unplugged, the game pauses and shows whose it is. Connect it again, or press a button on a wheel or gamepad that no child uses. Then press the green arrow. To continue without it, press Enter or click the green arrow.
+- A child who finishes gets the party immediately, in their own view. The others continue to race.
+- If the game is slow with more views, press **G** and choose a lower quality in **Graphics**.
+
 ## Settings for grown-ups
 
 Press **G** on the keyboard, in the pictures or in a race. This screen shows all the help and its values. You can change it at any time.
@@ -72,9 +96,9 @@ To play the original game with the campaign and multiplayer, click **Off: the or
 - Nobody drove a race with a real wheel yet. The positions that a G29 sends were read from a real one, but the races were driven with a simulated one.
 - The order of the pedals comes from descriptions of the G29. **Set up** corrects it.
 - The pull was never tried on a real wheel. The programs of Logitech can change how it feels.
-- Two children cannot play at the same time on one screen.
+- Split screen was tested with simulated wheels, gamepads and keys. Nobody played it with real gamepads yet.
 
-The tests drive 90 races with simulated children who do not steer, steer at random, hold the wheel to one side or brake at the wrong time. With the settings of a new player, all of them finish.
+The tests drive 90 races with one simulated child who does not steer, steers at random, holds the wheel to one side or brakes at the wrong time. With the settings of a new player, all of them finish. In 18 more races four children drive together: one does not steer, one steers at random, one holds the wheel left and one holds it right. All of them finish too.
 
 ## License
 

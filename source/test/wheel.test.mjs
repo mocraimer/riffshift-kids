@@ -15,7 +15,7 @@ function page(store = {}, hid = null) {
   st.items = [];
   const env = { ...sim, structuredClone, Math, body, document: doc, setInterval: (f) => timers.push(f), console: { warn: () => {} }, performance: { now: () => st.T }, keep: (k, v) => { store[k] = String(v); }, kept: (k, d) => store[k] ?? d,
     navigator: { getGamepads: () => st.pads, ...(hid ? { hid } : {}) }, addEventListener: (n, f) => (on[n] ??= []).push(f), $: () => box, race: { desc: [{ steerSpeed: 4 }], cars: new Float64Array(sim.CAR_N) }, touchOn: false, touchShow() {}, uiSound() {}, campDraw() {}, Event: class {} };
-  const g = runInNewContext(`let campScr = 'kids', mainSee = '', held = false, paused = false; const raceGo = () => true;\n${src('keys.js')}\n${src('wheel.js')}\n${src('input.js')}\n${src('menunav.js')}
+  const g = runInNewContext(`let campScr = 'kids', campOn = false, mainSee = '', held = false, paused = false; const trackOffsets = {}, raceGo = () => true;\n${src('keys.js')}\n${src('wheel.js')}\n${src('input.js')}\n${src('menunav.js')}\n${src('kids.js')}\n${src('seats.js')}
     ;({ padFrame, navSync, inputKeys, KEY_ONCE, wheelSet, wheelSave, wheelCurve, wheelAskStart, wheelAskStop, wheelAskFrame, wheelStandard, wheelAllow, wheelPull, wheelPullFrame, wheel: () => wheel, ask: () => wheelAsk, maps: () => wheelMaps, note: () => wheelNote, pause: (v) => { paused = v; }, scr: (v) => { campScr = v; } })`, env);
   g.KEY_ONCE.Escape = () => log.push('pause');
   const out = [0, 0, 255];

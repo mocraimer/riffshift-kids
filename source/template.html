@@ -456,41 +456,56 @@ select option { color: #1a0f0c; }
 .bud, .pic { display:block; width:100%; height:100%; overflow:visible }
 .bud { filter:drop-shadow(0 5px 6px #0007) }
 .kidrow { display:flex; justify-content:center; align-items:center; gap:14px; margin:auto 0; pointer-events:none }
-:is(#cg,#f) button.kid { position:relative; flex:none; display:grid; place-items:center; width:186px; height:214px; min-height:0; padding:12px 8px 18px; border:0; clip-path:polygon(0 0,100% 0,100% calc(100% - 26px),calc(100% - 26px) 100%,0 100%);
+:is(#cg,#f,#kv) button.kid { position:relative; flex:none; display:grid; place-items:center; width:186px; height:214px; min-height:0; padding:12px 8px 18px; border:0; clip-path:polygon(0 0,100% 0,100% calc(100% - 26px),calc(100% - 26px) 100%,0 100%);
   background:radial-gradient(circle at 50% 38%,#ffffff40,transparent 68%),var(--ground,#4b5596); box-shadow:inset 0 -9px #0003; transition:transform .18s cubic-bezier(.2,1.4,.4,1),filter .18s; filter:brightness(.62) saturate(.8) }
-:is(#cg,#f) button.kid:hover { filter:brightness(.85) } :is(#cg,#f) button.kid.cur { transform:translateY(-10px) scale(1.12); z-index:1; filter:none; outline:0!important; box-shadow:inset 0 0 0 9px #fff,inset 0 0 0 13px #0003 }
+:is(#cg,#f,#kv) button.kid:hover { filter:brightness(.85) } :is(#cg,#f,#kv) button.kid.cur { transform:translateY(-10px) scale(1.12); z-index:1; filter:none; outline:0!important; box-shadow:inset 0 0 0 9px #fff,inset 0 0 0 13px #0003 }
 #cg .kidrow.place button { height:200px; background:none; clip-path:none; box-shadow:none!important }
-#cg .kidrow.place button.cur > div { outline:9px solid #fff; outline-offset:9px }
+#cg .kidrow.place button.cur > div { outline:9px solid #fff; outline-offset:9px } #cg .kidrow.place.mine button.cur > div { outline:14px solid var(--mine); box-shadow:0 0 0 9px #fff }
 #cg .kidrow:is(.car,.colour) { margin:auto 0 6px }
 #cg .kidrow.car button { width:184px; height:124px; padding:8px } #cg .kidrow.car :is(img,svg) { width:100%; height:100%; object-fit:cover }
 #cg .kidrow.colour { gap:14px } #cg .kidrow.colour button { width:132px; height:132px; background:linear-gradient(155deg,#ffffff8c 0 16%,#ffffff1f 17% 46%,transparent 47%),var(--ground) }
 .kidrow.big { gap:56px } :is(#cg,#f) .kidrow.big button { width:250px; height:220px; padding:34px; color:#fff; --ground:#4b5596 } :is(#cg,#f) .kidrow.big button.go { --ground:#1fa35f }
 #cg .kidtop { display:flex; align-items:center; gap:18px; min-height:64px } #cg .kidtop > .h { font-size:46px; padding-top:8px }
 #cg .trail { display:flex; align-items:center; gap:12px } #cg .trail span { display:grid; place-items:center; width:62px; height:62px } #cg .trail img { width:124px; height:62px; object-fit:cover; filter:brightness(1.5) } #cg .trail span:has(img) { width:124px }
-#cg button.grown.bk { font-size:64px; line-height:.5; min-width:64px; min-height:52px; padding:0 0 12px } .how { display:none; width:104px; flex:none } .wheel .how, .how.gone { display:block } .how .lit { animation:how 1s ease-in-out infinite alternate } @keyframes how { from { opacity:.25 } }
+#cg button.grown.bk { font-size:64px; line-height:.5; min-width:64px; min-height:52px; padding:0 0 12px } .how { display:none; width:104px; flex:none } .wheel .how, .how.cut { display:block } .how .lit { animation:how 1s ease-in-out infinite alternate } @keyframes how { from { opacity:.25 } }
 #cg .gone { display:flex; flex-direction:column; align-items:center; gap:10px; position:absolute; left:50%; top:40px; transform:translateX(-50%) } #cg .gone .how { width:150px } #cg .gone .h { font-size:34px } #cg .gone .lit { animation:none; stroke:#6b75ad }
 #cg .trail i { width:16px; height:16px; border-radius:50%; background:#ffffff4d } #cg .trail i.now { background:var(--gold); box-shadow:0 0 0 5px #ffcb3947 }
 #cg > .grown { position:absolute; right:40px; top:30px; z-index:2 } #cg button.grown .kc { font:600 15px/1.2 Rubik,sans-serif; min-width:20px; padding:2px 5px; margin-left:6px; color:#fff; vertical-align:2px } #cg button.grown { font-size:21px; min-height:34px; padding:6px 14px 2px; opacity:.8 }
 #cg .rest { margin:auto; text-align:center } #cg .rest .bud { width:330px; height:330px; margin:0 auto } #cg .rest .h { font-size:60px }
 .kids :is(#hl,#ht,#ha,#hn,#hw,#hs,#hp), .kids #f > :not(#kp) { display:none!important }
-#kb, #ka, #kp { display:none } .kids #kb { display:block; position:absolute; left:1.6rem; top:1.4rem; width:10.5rem }
-#kb .bud { height:10.5rem } #kb > div { display:flex; flex-wrap:wrap; justify-content:center; gap:.7rem; margin-top:.8rem }
-#kb i { width:2.7rem; height:2.7rem; border-radius:50%; background:#18141ecc; box-shadow:0 0 0 .2rem #18141e } #kb i.on { background:#ffd23f } #kb i.now { background:linear-gradient(90deg,#ffd23f 50%,#18141ecc 50%) }
+#kp { display:none }
+/* a pane per child over its view: em is a rem for one player and less for more of them */
+#kv { position:absolute; inset:0; pointer-events:none } #kv .pane { display:none; position:absolute; left:0; top:0; width:100%; height:100%; overflow:hidden; container-type:size }
+#kv.v1 .pane:nth-child(-n+1), #kv.v2 .pane:nth-child(-n+2), #kv.v3 .pane:nth-child(-n+3), #kv.v4 .pane { display:block } #kv.v2 { font-size:.85rem } #kv:is(.v3,.v4) { font-size:.6rem } #kv.v1 { font-size:1rem }
+#kv:not(.v1) .pane { width:50% } #kv:is(.v3,.v4) .pane { height:50% } #kv .pane:nth-child(even) { left:50% } #kv .pane:nth-child(n+3) { top:50% }
+#kv:not(.v1) .pane:after { content:""; position:absolute; inset:0; box-shadow:inset 0 0 0 .22rem #0b0d23, inset 0 0 0 .6rem var(--mine), inset 0 0 0 .7rem #ffffff80 }
+#kv.v3:after { content:""; position:absolute; left:50%; top:50%; right:0; bottom:0; background:#15183a } #kv:is(.v2,.v4) ~ #h #hm { display:none } #kv.v3 ~ #h #hm { left:75%; top:75%; bottom:auto; width:46vh; height:46vh; transform:translate(-50%,-50%) } #kv[data-end] ~ #h #hm { display:none } #kv:is(.v3,.v4) ~ #h #hc { top:50% }
+#kv .me { position:absolute; left:1.6em; top:1.4em; width:10.5em } #kv .me .bud { height:10.5em } #kv .me > div { display:flex; flex-wrap:wrap; justify-content:center; gap:.7em; margin-top:.8em }
+#kv i { width:2.7em; height:2.7em; border-radius:50%; background:#18141ecc; box-shadow:0 0 0 .2em #18141e } #kv i.on { background:#ffd23f } #kv i.now { background:linear-gradient(90deg,#ffd23f 50%,#18141ecc 50%) }
 .bud.wow { animation:budJump .5s ease-out 2 } .bud.oops { animation:budShake .45s linear } .bud.yay { animation:budJump .6s ease-out 5 }
 @keyframes budJump { 40% { transform:translateY(-13%) scale(1.07) } 75% { transform:translateY(0) scale(1.06,.94) } }
 @keyframes budShake { 20% { transform:rotate(-13deg) } 45% { transform:rotate(11deg) } 70% { transform:rotate(-6deg) } }
-.kids #ka { display:block; position:absolute; left:50%; top:22%; width:17rem; margin-left:-8.5rem; opacity:0; transition:opacity .2s } .kids #ka:is(.l,.r) { opacity:.95 } #ka.r svg { transform:scaleX(-1) }
-#ka svg { display:block; overflow:visible; fill:none; stroke:#ffd23f; stroke-width:20; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 .3rem #18141e) drop-shadow(0 .3rem .1rem #18141e) }
-#ka.l path, #ka.r path { animation:kaGo .7s ease-in-out infinite alternate } @keyframes kaGo { to { transform:translateX(-12px) } }
-.kids.kids #f { inset:0 } .kids #kp { display:block } #kp canvas { position:absolute; inset:0; width:100%; height:100% }
-#kp .stagebox { position:absolute; left:50%; top:50%; width:1200px; transform:translate(-50%,-50%) scale(var(--stage-scale)); display:flex; flex-direction:column; align-items:center; gap:14px }
-#kp .stagebox > .bud { width:270px; height:270px } #kp .stagebox > .h { font-size:112px; color:#ffd23f; -webkit-text-stroke:12px #18141e; paint-order:stroke fill; margin-bottom:6px }
+#kv .ar { position:absolute; left:50%; top:22%; width:17em; margin-left:-8.5em; opacity:0; transition:opacity .2s; overflow:visible; fill:none; stroke:#ffd23f; stroke-width:20; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 .3em #18141e) drop-shadow(0 .3em .1em #18141e) } #kv .ar:is(.l,.r) { opacity:.95 } #kv .ar.r { transform:scaleX(-1) }
+#kv .ar:is(.l,.r) path { animation:kaGo .7s ease-in-out infinite alternate } @keyframes kaGo { to { transform:translateX(-12px) } }
+#kv .hand { display:none; position:absolute; left:50%; bottom:1.6em; transform:translateX(-50%); padding:.35em .9em .15em; background:#18141ed9; color:#ffd23f; font:600 2.4em/1.1 Teko,Impact,sans-serif } #kv .helped .hand { display:block }
+#kv canvas, #kv .pick:not(.pane) { position:absolute; inset:0; width:100%; height:100%; display:none } #kv .yay canvas { display:block }
+#kv .yay .me { left:0; top:50%; width:100%; transform:translateY(-62%); display:grid; justify-items:center } #kv .yay .me .bud { width:17em; height:17em } #kv .me .h { font:600 8em/1 Teko,Impact,sans-serif; text-transform:uppercase; color:#ffd23f; -webkit-text-stroke:.11em #18141e; paint-order:stroke fill; margin-top:.1em; white-space:nowrap }
+#kv.v1 .yay .me { transform:translateY(-82%) } #kv.v1 .yay .me .bud { width:21em; height:21em }
+.kids.kids #f { inset:0 } .kids #kp { display:block; position:absolute; left:50%; bottom:6%; transform:translateX(-50%) scale(var(--stage-scale)); transform-origin:50% 100% }
+#kv.v2 ~ #h #kp { bottom:3%; transform:translateX(-50%) scale(calc(var(--stage-scale)*.8)) } #kv.v3 ~ #h #kp { left:75%; top:75%; bottom:auto; transform:translate(-50%,-50%) scale(calc(var(--stage-scale)*.8)); transform-origin:50% 50% } #kv.v4 ~ #h #kp { top:50%; bottom:auto; transform:translate(-50%,-50%) scale(calc(var(--stage-scale)*.62)); transform-origin:50% 50% }
+/* several players choose, each in its own pane */
+#kv .pane.pick .pick { display:block } #kv .pane.dim { background:#0b0d23d9 } #kv .ask { position:absolute; left:0; right:0; top:5cqh; display:flex; align-items:center; justify-content:center; gap:3cqw } #kv .ask .h { font:600 min(7cqw,13cqh)/1 Teko,Impact,sans-serif; text-transform:uppercase; color:#fff; padding-top:.12em } #kv .ask .bud { width:min(12cqw,20cqh); height:min(12cqw,20cqh) } #kv .ask .how { display:block; width:min(13cqw,22cqh) }
+#kv .kidrow { position:absolute; left:0; right:0; top:30cqh; bottom:8cqh; margin:0; gap:1.3cqw } #kv .kidrow:is(.car,.colour) { top:auto; bottom:11cqh } #kv button.kid { pointer-events:auto; cursor:pointer; padding:.8cqw; width:min(14.5cqw,38cqh); height:min(17cqw,44cqh) } #kv .car button.kid { height:min(10cqw,26cqh) } #kv .car :is(img,svg) { width:100%; height:100%; object-fit:cover } #kv .colour button.kid { width:min(10.6cqw,28cqh); height:min(10.6cqw,28cqh); background:linear-gradient(155deg,#ffffff8c 0 16%,#ffffff1f 17% 46%,transparent 47%),var(--ground) } #kv button.kid:disabled { opacity:.55 }
+#kv button.kid.cur { box-shadow:inset 0 0 0 .7cqw #fff,inset 0 0 0 1cqw #0003 }
+#kv .ok { position:absolute; left:50%; top:50%; width:min(34cqw,52cqh); height:min(34cqw,52cqh); transform:translate(-50%,-50%) } #kv .ok svg:last-child { position:absolute; right:-8%; bottom:-6%; width:36% } #kv .pane:not(.dim) .ok { top:auto; bottom:7cqh; width:min(18cqw,27cqh); height:min(18cqw,27cqh); transform:translateX(-50%) }
+#cg .more { position:absolute; left:0; right:0; bottom:8px; display:flex; justify-content:center; align-items:center; gap:22px; font-size:17px; color:#dfe4ff; opacity:.85; text-shadow:0 1px 3px #000 } #cg .more .kc { font:600 15px/1.2 Rubik,sans-serif; padding:1px 6px; color:#fff } #cg .gone .who { display:flex; align-items:center; gap:22px } #cg .more.over { left:50%; right:auto; transform:translateX(-50%); width:max-content; padding:5px 18px; background:#0b0d23; opacity:1 }
+.whose { display:inline-grid; place-items:center; width:26px; height:26px; margin-right:7px; vertical-align:middle; border-radius:50%; box-shadow:0 0 0 2px #ffffffb3 } .whose .bud { width:88%; height:88% } #cg .gone .whose { width:124px; height:124px; margin:0 } #cg .trail span:has(.whose), #cg .trail .whose { width:92px; height:92px; margin:0 }
 #cg .kidtab { width:100%; align-items:stretch; gap:14px } #cg .kidtab > .p { flex:1; min-width:0; gap:9px; padding:14px 16px }
-#cg .kidtab label { display:grid; grid-template-columns:158px 1fr 62px; gap:10px; align-items:center; min-height:26px } #cg .kidtab input { width:100%; margin:0 }
+#cg .kidtab > .tight { gap:5px } #cg .kidtab label { display:grid; grid-template-columns:158px 1fr 62px; gap:10px; align-items:center; min-height:26px } #cg .kidtab input { width:100%; margin:0 }
 #cg .kidtab output { text-align:right; color:#ffd23f; font:700 23px/1.1 Teko,Impact,sans-serif; white-space:nowrap } #cg .kidtab .d { font-size:14px; line-height:1.35 }
 #cg .kidsw { display:grid; grid-template-columns:1fr 1fr; gap:7px } #cg .kidsw button { font-size:21px; min-height:38px; padding:7px 10px 2px } #cg .kidsw .on:before { content:"\2713"; font:800 16px/1 Rubik,sans-serif; margin-right:7px }
 #cg .wbars { display:grid; grid-template-columns:auto 1fr auto 1fr auto 1fr; gap:6px 10px; align-items:center; font-size:14px } #cg .wbars i { position:relative; height:12px; background:#39407a; overflow:hidden } #cg .wbars u { position:absolute; left:0; top:0; bottom:0; background:var(--ice) } #cg .wbars .mid:after { content:""; position:absolute; left:50%; top:0; bottom:0; width:2px; margin-left:-1px; background:#fff }
-@media (prefers-reduced-motion:reduce) { .bud, #ka path, .how .lit { animation:none!important } :is(#cg,#f) button.kid.cur { transform:none } }
+@media (prefers-reduced-motion:reduce) { .bud, #kv .ar path, .how .lit { animation:none!important } :is(#cg,#f,#kv) button.kid.cur { transform:none } }
 #v h2, #v button, #q button { font:700 26px/1 Teko,sans-serif; text-transform:uppercase }
 @media (prefers-reduced-motion:reduce) {
   :is(#cg,#f,#v,#q) :is(button,.act,canvas) { transition:none!important; translate:none!important }
@@ -500,6 +515,7 @@ select option { color: #1a0f0c; }
 <body class=l>
 <canvas id=c style="touch-action:none"></canvas>
 <div id=hq></div>
+<div id=kv></div>
 <div id=h>
   <div id=hn></div>
   <div class=hb id=hl><i id=hf></i><span><small>LAP</small><br><span class=lp><b id=hln>1</b><small id=hlt>/3</small></span></span></div>
@@ -510,8 +526,6 @@ select option { color: #1a0f0c; }
   <button id=hp type=button title="Copy where the car is now">Copy place</button>
   <div id=hc></div>
   <div id=hw>Wrong way</div>
-  <div id=kb></div>
-  <div id=ka><svg viewBox="0 0 200 120" aria-hidden=true><path d="M66 10L16 60l50 50M122 10L72 60l50 50M178 10l-50 50l50 50"/></svg></div>
   <div id=f><h2 id=fh>Finished</h2><div id=ft></div><div id=fs></div><div id=podium></div><nav><button id=fa class=a>Race again</button><button id=fm>Menu</button></nav><div id=kp></div></div>
 </div>
 <div id=t><div id=ts><i id=tk></i></div><div id=tl><b data-t=left><span class=ic data-ic=left></span></b><b data-t=right><span class=ic data-ic=right></span></b></div><div id=tb><b data-t=brake><span class=ic data-ic=hand></span></b><b data-t=mine><span class=ic data-ic=mine></span></b><b data-t=boost><span class=ic data-ic=boost></span></b><b data-t=back><span class=ic data-ic=down></span></b><b data-t=fire><span class=ic data-ic=gun></span></b><b data-t=gas><span class=ic data-ic=up></span></b></div><div id=tp2><b data-t=cam><span class=ic data-ic=cam></span></b><b data-t=pause><span class=ic data-ic=pause></span></b></div></div>

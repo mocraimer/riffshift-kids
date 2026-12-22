@@ -40,8 +40,8 @@ function wheelRead(p) {
   return { x: wheelCurve((p.axes[map.steer] || 0) * map.turn), mask, on, dir: p.axes.length > WHEEL_HAT ? wheelHat(p.axes[WHEEL_HAT]) : '',
     gas: on('gas') ? 1 : wheelPedal(p, 'gas', map.gas), brake: on('back') ? 1 : wheelPedal(p, 'brake', map.brake) };
 }
-// Once a frame, from padFrame: pause and camera in a race, one step per turn or press in the menus.
-function wheelFrame(p, t) {
+// Once a frame, from padFrame: pause in a race, one step per turn or press in the menus. act: who gets it (seats.js)
+function wheelFrame(p, t, act = navAct) {
   const was = wheel, r = wheel = p ? wheelRead(p) : null; if (!r) { wheelSeen = ''; return; }
   const old = was ? wheelOld : r.mask, // a button held since the wheel came is no press
     hit = (a) => WHEEL_BTN[a].some((i) => (r.mask & ~old) >> i & 1); wheelOld = r.mask;
@@ -51,12 +51,10 @@ function wheelFrame(p, t) {
   }
   const turned = abs(r.x) > (wheelTurned ? 0.25 : 0.6), step = turned && !wheelTurned ? (r.x < 0 ? 'left' : 'right') : ''; wheelTurned = turned;
   if (!navScope() || t < navQuiet || wheelAsk) return;
-  if (step) wheelStep(step);
-  if (r.dir && was && r.dir !== was.dir) navMove(r.dir);
-  if (hit('press')) navPress(); else if (hit('undo')) navBack(); else if (hit('pause')) held ? KEY_ONCE.Escape() : navPress();
+  if (step) act(step, true);
+  if (r.dir && was && r.dir !== was.dir) act(r.dir);
+  if (hit('press')) act('press'); else if (hit('undo')) act('back'); else if (hit('pause')) held ? KEY_ONCE.Escape() : act('press');
 }
-// The wheel walks a row of pictures. Lists and sliders are left to the hat, a turn there would change a setting.
-function wheelStep(dir) { if (navScope().querySelector('.kid')) navMove(dir); }
 
 // ---- setup of another wheel, or of a G29 with other pedals
 const WHEEL_ASK = [['gas', 'Press the gas pedal all the way, then let it go'], ['brake', 'Press the brake pedal all the way, then let it go'], ['steer', 'Turn the wheel to the left']];

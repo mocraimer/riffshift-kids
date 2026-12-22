@@ -49,7 +49,7 @@ const side = (r) => { const C = r.cars, t = Math.max(0, C[C_TILE] < 0 ? C[C_HINT
 }
 // ---- only here, never online, in the campaign or with the mode off
 {
-  const raw = (saved, set) => { const kids = kidsLoad(saved), track = sim.trackMake(SEEDS[0], 0, 1), race = sim.raceMake({ track, cars: 2, laps: 1, seed: 1, desc: [{ type: 0, driver: 0 }, { type: 0, driver: 1 }], bots: [0, 1], grid: [1, 0], level: 1, money: false }); race.tick = sim.RACE_COUNT + 9; kids.race(race); set(kids, race); kids.kidsRace(race); const out = kids.kidsDrive([GAS, 55, 200]), rival = kids.kidsRival([FIRE | MINE | GAS, 3]); return out.join() === `${GAS},55,200` && rival[0] === (FIRE | MINE | GAS) && !race.auto[0] && !race.kids && kids.kidsRate() === 1 && kids.kidsLevel(2) === 2 && kids.kidsLaps(4) === 4; };
+  const raw = (saved, set) => { const kids = kidsLoad(saved), track = sim.trackMake(SEEDS[0], 0, 1), race = sim.raceMake({ track, cars: 2, laps: 1, seed: 1, desc: [{ type: 0, driver: 0 }, { type: 0, driver: 1 }], bots: [0, 1], grid: [1, 0], level: 1, money: false }); race.tick = sim.RACE_COUNT + 9; kids.race(race); set(kids, race); kids.kidsRace(race, [kids.kidsChild(0, 0, false)]); const out = kids.kidsDrive(0, [GAS, 55, 200]), rival = kids.kidsRival([FIRE | MINE | GAS, 3]); return out.join() === `${GAS},55,200` && rival[0] === (FIRE | MINE | GAS) && !race.auto[0] && !race.kids && kids.kidsRate() === 1 && kids.kidsLevel(2) === 2 && kids.kidsLaps(4) === 4; };
   check(raw({ on: false }, () => {}), 'mode off: nothing changes'); check(raw({}, (k, r) => { r.names = ['a', 'b']; }), 'an online race: nothing changes'); check(raw({}, (k) => k.camp(true)), 'the campaign: nothing changes');
   check(!raw({}, () => {}), 'a single race: the help acts');
   const flip = (from) => { const k = kidsLoad({ on: from }); let said = 0; drive(k, { planet: 0, seed: SEEDS[0], limit: 9, child: (r) => { if (r.tick === 200) k.kidsSave('on', !from); return [0, 0]; }, each: (r, keys) => { if (r.tick > 210 && keys[0] & GAS) said++; } }); return said > 0; };
@@ -59,6 +59,14 @@ const side = (r) => { const C = r.cars, t = Math.max(0, C[C_TILE] < 0 ? C[C_HINT
 {
   const { kidsSet: s } = kidsLoad({ help: 99, speed: 'fast', laps: 0, gas: 'no', on: false }); check(s.help === 10 && s.speed === 85 && s.laps === 1 && s.gas === true && s.on === false, 'broken saved values become allowed ones');
   const k = kidsLoad(); k.kidsSave('help', 3); check(JSON.parse(k.store.kids).help === 3, 'a change is kept');
+}
+// ---- several children in one race
+{
+  const kids = kidsLoad({ help: 0, help2: 10, help3: 10, rescue: false, items: false }), own = [0, 0, 0]; let steps = 0, shown = false;
+  const r = drive(kids, { planet: 0, seed: SEEDS[0], bots: 2, limit: 30, child: [() => [1, 0], () => [1, 0], () => [-1, 0]], each: (race, k, s) => { if (race.tick < sim.RACE_COUNT + 60) return; steps++; own.forEach((_, i) => { if (Math.abs(s[i]) === 127) own[i]++; }); shown ||= race.kids[1].arrow || race.kids[2].arrow; } });
+  check(own[0] === steps && own[1] < steps / 4 && own[2] < steps / 4, 'each child has its own help level', own.join() + ' of ' + steps); check(r.race.kids.length === 3 && !r.race.bot[2] && r.race.bot[3] && !shown, 'and the rivals come after the children');
+  let cared = ''; drive(kidsLoad(), { planet: 0, seed: SEEDS[0], bots: 0, limit: 8, child: [() => [0, 0], () => [0, 0]], each: (race) => { if (race.tick === sim.RACE_COUNT + 20) { race.onFall(1); cared = race.kids.map((k) => k.care > 0 ? k.mood : '-').join(); } } });
+  check(cared === '-,oops', 'a fall is the one of the child who fell', cared); const spots = (n, rivals) => Array.from({ length: n }, (_, i) => kids.seatSpot(rivals, i, n)).join(); check(spots(1, 3) === '3' && spots(2, 3) === '4,5' && spots(4, 3) === '4,5,8,9' && spots(3, 2) === '2,3,6', 'players start in pairs behind the rivals');
 }
 // ---- moods and the break
 {

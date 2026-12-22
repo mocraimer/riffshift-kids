@@ -42,13 +42,13 @@ async function raceNew(seed, isDemo) {
   skyRound = sr;
   try { if (make) { track = trackOf(seed, sr < 0 ? 1 : sr); sceneTrack(track); } } finally { if (shown) ld.className = ''; }
   const cr = campOn && !isDemo ? campRace() : null; // campaign race: its own cars, parts, charges
-  const nb = cr ? 0 : clamp(kidsRivals(optBots, isDemo), 0, 7), desc = [{ type: optCar, driver: optDriver }], bots = [0], grid = [nb], paint = [optPaint];
+  const crew = seatCrew(), nb = cr ? 0 : clamp(kidsRivals(optBots, isDemo), 0, 8 - crew.length), desc = crew.map((c) => ({ type: c.car, driver: optDriver })), bots = crew.map(() => 0), grid = crew.map((_, i) => seatSpot(nb, i, crew.length)), paint = crew.map((c) => c.paint), free = PAINTS.map((_, k) => (optPaint + k) % PAINTS.length).filter((k) => !paint.includes(k));
   if (nb) desc.push(...singleRivals(optPlanet, nb, optDriver, seed, isDemo ? seed : Math.random() * 2 ** 31));
-  for (let k = 1; k <= nb; k++) { bots.push(1); grid.push(k - 1); paint.push((optPaint + k) % PAINTS.length); }
-  race = cr ? raceMake({ track, cars: cr.desc.length, laps: CAMP_LAPS, seed, desc: cr.desc, bots: cr.bots, grid: cr.grid, level: cr.level, money: true }) : raceMake({ track, cars: nb + 1, laps: isDemo ? 99 : kidsLaps(optLaps), seed, desc, bots, grid, level: kidsLevel(optLevel), money: false }); race.brakes = new Float32Array(race.n); race.paint = new Uint8Array(cr ? cr.paint : paint);
+  for (let k = 1; k <= nb; k++) { bots.push(1); grid.push(k - 1); paint.push(free[k - 1]); }
+  race = cr ? raceMake({ track, cars: cr.desc.length, laps: CAMP_LAPS, seed, desc: cr.desc, bots: cr.bots, grid: cr.grid, level: cr.level, money: true }) : raceMake({ track, cars: desc.length, laps: isDemo ? 99 : kidsLaps(optLaps), seed, desc, bots, grid, level: kidsLevel(optLevel), money: false }); race.brakes = new Float32Array(race.n); race.paint = new Uint8Array(cr ? cr.paint : paint);
   if (!isDemo) applyLocalBotTuning(race, cr ? camp.planet : -1);
   prevCars = race.cars.slice(); drawCars = race.cars.slice(); demo = isDemo; raceSeed = seed; camSnap = true; simAcc = 0; lastLamp = -1; held = false; heldMark();
-  if (!isDemo) kidsRace(race);
+  race.views = cr ? 1 : crew.length; if (!isDemo) kidsRace(race, seatKids());
   voiceNew(isDemo ? null : race); replayStart(race, cr);
   body.classList.remove('f');
 }
@@ -143,11 +143,12 @@ function farCue(R, e, i, v) {
   if (e === EV_KNOCK) audioKnock(v, x, y); else if (e === EV_SHOT) combatShot(R.desc[i], v, x, y); else if (e === EV_MINE) audioMine(x, y); else if (e === EV_WRECK && R === race) combatPlay(5, x, y);
 }
 function stepEvent(e, i, v) {
-  if (i === me && kidsRacing()) kidsFeel(kidsFeelOf(e, v), performance.now());
-  if (i !== me && e !== EV_SHOT_BOOM && e !== EV_MINE_BOOM && e !== EV_COUNT && e !== EV_GO) return farCue(race, e, i, e === EV_SHOT ? shotMount(race, netOn() ? netSeen : prevCars, i) : v);
+  const kid = kidsRacing() && race.kids[i]; if (kid) kidsFeel(kid, kidsFeelOf(e, v), performance.now());
+  if (i !== me && !kid && e !== EV_SHOT_BOOM && e !== EV_MINE_BOOM && e !== EV_COUNT && e !== EV_GO) return farCue(race, e, i, e === EV_SHOT ? shotMount(race, netOn() ? netSeen : prevCars, i) : v);
   if (e === EV_KNOCK) audioKnock(v); else if (EV_BOOMS[e]) combatPlay(EV_BOOMS[e], ...boomAt(race, e, i));
   else if (e === EV_SHOT) combatShot(race.desc[i], shotMount(race, netOn() ? netSeen : prevCars, i));
-  if (e === EV_FINISH) { audioCarStop(); if (campOn) { campFinish(false); campShow('res'); } else { hudResult(race, me, voiceRace.reveals); body.classList.add('f'); if (kidsRacing()) kidsParty(); } }
+  if (e === EV_FINISH && kid) kidsCheer(kid);
+  if (e === EV_FINISH && kidsDone()) { audioCarStop(); if (campOn) { campFinish(false); campShow('res'); } else { hudResult(race, me, voiceRace.reveals); body.classList.add('f'); if (kidsRacing()) kidsParty(); } }
   raceCue(e);
 }
 // ---- network race: the server's roster, the player in its own slot
@@ -261,9 +262,11 @@ function gameFrame(dt) {
       for (let i = 0; i < race.n; i++) race.brakes[i] = (net.p.btn[i] & (i === me ? IN_BRAKE | IN_BACK : IN_BACK)) && race.cars[i * CAR_N + C_GEAR] !== 0 ? 1 : 0;
       voiceRace?.tick(netSeen); raceEvents(race, netSeen, -1, netSoon); netSeen.set(race.cars);
     } else {
-    if (demo) { if (race.tick > 30) { simAcc -= SIM_DT; steps++; continue; } keysOut[0] = keysOut[1] = 0; } else { keysOut[2] = 255; inputKeys(keysOut); kidsDrive(keysOut); } // menu: cars stand on the grid
+    if (demo) { if (race.tick > 30) { simAcc -= SIM_DT; steps++; continue; } keysOut[0] = keysOut[1] = 0; } else { keysOut[2] = 255; if (race.views > 1) seatDrive(0, keysOut); else kidsDrive(0, inputKeys(keysOut)); } // menu: cars stand on the grid
     btnA[0] = keysOut[0]; steerA[0] = keysOut[1]; levelA[0] = keysOut[2];
-    for (let i = 1; i < race.n; i++) { botKeys(race, i, botOut); kidsRival(botOut); btnA[i] = botOut[0]; steerA[i] = botOut[1]; race.brakes[i] = (botOut[0] & IN_BACK) && race.cars[i * CAR_N + C_GEAR] !== 0 ? 1 : 0; }
+    for (let i = 1; i < race.views; i++) { const [b, s, l] = demo ? [0, 0, 255] : seatDrive(i, [0, 0, 255]); btnA[i] = b; steerA[i] = s; levelA[i] = l; race.brakes[i] = (b & (IN_BRAKE | IN_BACK)) && race.cars[i * CAR_N + C_GEAR] !== 0 ? 1 : 0; }
+    if (race.views > 1) keyTap.clear();
+    for (let i = race.views || 1; i < race.n; i++) { botKeys(race, i, botOut); kidsRival(botOut); levelA[i] = 255; btnA[i] = botOut[0]; steerA[i] = botOut[1]; race.brakes[i] = (botOut[0] & IN_BACK) && race.cars[i * CAR_N + C_GEAR] !== 0 ? 1 : 0; }
     raceStep(race, btnA, steerA, levelA);
     race.brakes[0] = (keysOut[0] & (IN_BRAKE | IN_BACK)) && race.cars[C_GEAR] !== 0 ? 1 : 0;
     voiceRace?.tick(prevCars);
@@ -273,8 +276,8 @@ function gameFrame(dt) {
     simAcc -= SIM_DT; steps++;
     const C = race.cars, mo = me * CAR_N;
     // no interpolation after a respawn
-    if (hypot(C[mo + C_PX] - prevCars[mo + C_PX], C[mo + C_PY] - prevCars[mo + C_PY], C[mo + C_PZ] - prevCars[mo + C_PZ]) > 5) { prevCars.set(C); camSnap = true; }
-    for (let i = 0; i < race.n; i++) { const q = i * CAR_N; if (i !== me && hypot(C[q + C_PX] - prevCars[q + C_PX], C[q + C_PY] - prevCars[q + C_PY], C[q + C_PZ] - prevCars[q + C_PZ]) > 5) prevCars.set(C.subarray(q, q + CAR_N), q); }
+    if (hypot(C[mo + C_PX] - prevCars[mo + C_PX], C[mo + C_PY] - prevCars[mo + C_PY], C[mo + C_PZ] - prevCars[mo + C_PZ]) > 5) { prevCars.set(C); viewSnap(me); }
+    for (let i = 0; i < race.n; i++) { const q = i * CAR_N; if (i !== me && hypot(C[q + C_PX] - prevCars[q + C_PX], C[q + C_PY] - prevCars[q + C_PY], C[q + C_PZ] - prevCars[q + C_PZ]) > 5) { prevCars.set(C.subarray(q, q + CAR_N), q); viewSnap(i); } }
   }
   if (steps === 6) simAcc = 0;
   // interpolate cars between the last two steps
@@ -287,17 +290,17 @@ function gameFrame(dt) {
     if (online) for (let k = 0; k < 7; k++) drawCars[o + k] += netOff[i * 7 + k];
     const l = hypot(drawCars[o + C_QX], drawCars[o + C_QY], drawCars[o + C_QZ], drawCars[o + C_QW]); for (let k = C_QX; k <= C_QW; k++) drawCars[o + k] /= l;
     for (let w = 0; w < 4; w++) { let d = C[o + C_ROLL + w] - prevCars[o + C_ROLL + w]; d = atan2(sin(d), cos(d)); drawCars[o + C_ROLL + w] = prevCars[o + C_ROLL + w] + d * a; }
-    carSit(track, drawCars, i, carLift, camSnap, dt, race.desc[i]);
+    carSit(track, drawCars, i, carLift, viewSnaps(i), dt, race.desc[i]);
   }
   if (online) { const f = exp(-dt * 12); for (let k = 0; k < netOff.length; k++) netOff[k] *= f; }
-  camFrame(dt, drawCars, me);
   // start lights: a red per 0.5 s, then green for 2 s
   const lamps = demo ? 0 : race.tick < RACE_COUNT ? min(5, floor(race.tick / (RACE_COUNT / 6)) + 0) : race.tick < RACE_COUNT + 2 * SIM_HZ ? 6 : 0;
-  combatEar(cam); sceneDraw(cam, race, drawCars, lamps, simTime);
+  viewsDraw(dt, lamps);
   if (!demo) {
     hudFrame(race, me, drawCars); hudNames(race, me, drawCars);
-    const o = me * CAR_N, d = race.desc[me], sl = max(C[o + C_SLIP], C[o + C_SLIP + 1], C[o + C_SLIP + 2], C[o + C_SLIP + 3]);
-    audioFrame(C[o + C_RPM] / d.maxRPM, keysOut[0] & IN_ACCEL ? keysOut[2] / 255 : 0, hypot(C[o + C_VX], C[o + C_VY]), sl, C[o + C_FLAGS] & 1, !paused && C[o + C_FIN] < 0 && C[o + C_DEAD] === 0 && !body.classList.contains('f'), CAR_TYPES[d.type].id); // no engine under the result
+    const ear = race.views > 1 ? max(0, race.kids.findIndex((k) => C[k.car * CAR_N + C_FIN] < 0)) : me; // one engine sounds: of the first child who still drives
+    const o = ear * CAR_N, d = race.desc[ear], [gas, push] = race.views > 1 ? [btnA[ear], levelA[ear]] : [keysOut[0], keysOut[2]], sl = max(C[o + C_SLIP], C[o + C_SLIP + 1], C[o + C_SLIP + 2], C[o + C_SLIP + 3]);
+    audioFrame(C[o + C_RPM] / d.maxRPM, gas & IN_ACCEL ? push / 255 : 0, hypot(C[o + C_VX], C[o + C_VY]), sl, C[o + C_FLAGS] & 1, !paused && C[o + C_FIN] < 0 && C[o + C_DEAD] === 0 && !body.classList.contains('f'), CAR_TYPES[d.type].id); // no engine under the result
   } else audioFrame(0, 0, 0, 0, 0, false);
 }
 
@@ -322,7 +325,7 @@ const optMark = () => {
   $('ap').classList.toggle('on', +kept('scrapLv', LV) !== LV);
 };
 let raceStarting = false; // ignore a second press during the race build
-const raceStart = async () => { if (raceStarting) return; if (kidsTired()) { menuShow(true); return kidsOpen(); } raceStarting = true; try { audioStart(); musicPlay(() => !demo && race.cars[C_FIN] < 0); await raceNew(raceSeed, false); body.className = 'g'; paused = false; raceFocus(); } finally { raceStarting = false; } };
+const raceStart = async () => { if (raceStarting) return; if (kidsTired()) { menuShow(true); return kidsOpen(); } raceStarting = true; try { audioStart(); musicPlay(() => !demo && !kidsDone()); await raceNew(raceSeed, false); body.className = 'g'; paused = false; raceFocus(); } finally { raceStarting = false; } };
 // circuit picker: four maps from the set's seed
 let optSet = +kept('scrapSet', optSeed);
 const setSeeds = (base) => [0, 1, 2, 3].map((k) => k ? (Math.imul((base ^ Math.imul(k, 0x9e3779b1)) | 0, 0x85ebca6b) >>> 1) || k : base);

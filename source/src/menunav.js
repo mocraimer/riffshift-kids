@@ -58,6 +58,7 @@ function navBack() {
 // Arrow, Enter or Esc in a menu. Returns false for any other key.
 function menuKey(c, e) {
   if (!navScope()) return false;
+  if (seatKey(c, e)) return true;
   if (c === 'Escape') { if (!body.classList.contains('k')) return false; if (!e.repeat) navBack(); return true; }
   if (c === 'Enter') { if (!navOn || e.repeat || performance.now() < navQuiet) return false; navPress(); return true; }
   if (!NAV_KEYS[c]) return false;

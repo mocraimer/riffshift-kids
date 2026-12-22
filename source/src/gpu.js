@@ -57,7 +57,7 @@ device.lost.then((l) => {
   dead = body.className = 'l e'; $('s').textContent = 'The graphics device was lost. Reload the page to try again.';
 });
 const ctx = canvas.getContext('webgpu'), FMT = navigator.gpu.getPreferredCanvasFormat();
-ctx.configure({ device, format: FMT, alphaMode: 'opaque' });
+ctx.configure({ device, format: FMT, alphaMode: 'opaque', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_DST }); // views of a split screen are copied in
 // #offscreen: draw into a texture, read back by dev.js
 const OFF = location.hash.includes('offscreen'); let tOff = null;
 const Q = device.queue, HDR = 'rgba16float', DEPTH = 'depth32float';
