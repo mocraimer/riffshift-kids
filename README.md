@@ -73,7 +73,7 @@ The keys for two children on one keyboard:
 | W A S D | A, D | W, S | F | Left Shift | E | W: choose. S: one step back |
 
 - To leave, a child goes one step back on the picture *Who drives?*. **Esc** on that picture goes back to one player.
-- Each child has their own steering help. Player 1 starts at 7, players 2 to 4 start at 9. Press **G** to change it. Each row shows the driver of the child.
+- Each child has their own steering help. All players start at 5. Press **G** to change it. Each row shows the driver of the child.
 - You can drive for one child at a time with the arrow keys. During the race, press **1**, **2**, **3** or **4** to choose the child. You cannot do this while a child plays with the arrow keys.
 - If a control is unplugged, the game pauses and shows whose it is. Connect it again, or press a button on a wheel or gamepad that no child uses. Then press the green arrow. To continue without it, press Enter or click the green arrow.
 - A child who finishes gets the party immediately, in their own view. The others continue to race.

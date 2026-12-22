@@ -5,7 +5,7 @@ import * as sim from '../../server/sim.mjs';
 const { CAR_N, C_FIN, C_DEAD, C_PX, C_PY, C_VX, C_VY, IN_BACK, SIM_HZ, RACE_COUNT } = sim;
 const src = ['kids.js', 'seats.js'].map((f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')).join('\n');
 export function kidsLoad(saved = {}) {
-  const store = { kids: JSON.stringify(saved) }, env = { ...sim, Math, KEY_ONCE: {}, keyDown: new Map(), store, now: 1e6 };
+  const store = { kids: JSON.stringify({ start: 5, ...saved }) }, env = { ...sim, Math, KEY_ONCE: {}, keyDown: new Map(), store, now: 1e6 };
   Object.assign(env, { keep: (k, v) => { store[k] = v; }, kept: (k, d) => store[k] ?? d, performance: { now: () => env.now }, keyTable: () => ({ gas: ['ArrowUp'], back: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], brake: ['Space'] }) });
   return Object.assign(runInNewContext(`let race = null, me = 0, demo = false, campOn = false; const trackOffsets = { len: 1, wid: 1 };\n${src}
     const kid = kidsChild(0, 0, false);

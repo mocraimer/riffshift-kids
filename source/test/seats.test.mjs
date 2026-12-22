@@ -66,7 +66,7 @@ const tick = () => new Promise((ok) => setImmediate(ok));
   const p = page(); p.st.dev.wheel = {}; await p.open(); p.press('wheel', PADDLE); p.press('pad0', A); await start(p); p.g.kidsSet.on = false; p.frame(); check(p.g.seats().length === 2, 'a running race keeps its players when the mode goes off'); p.g.leave(); p.frame(); check(p.steps() === '' && p.g.readings()[0], 'the original game after it has its pad back');
 }
 // In a race with the help off: what the controls do is what the cars get.
-async function racing(more = {}) { const p = page({ kids: JSON.stringify({ help: 0, help2: 0, help3: 0, help4: 0, gas: false, items: false, rescue: false, ...more }) }); p.st.dev.wheel = {}; await p.open(); p.press('wheel', PADDLE); return p; }
+async function racing(more = {}) { const p = page({ kids: JSON.stringify({ start: 5, help: 0, help2: 0, help3: 0, help4: 0, gas: false, items: false, rescue: false, ...more }) }); p.st.dev.wheel = {}; await p.open(); p.press('wheel', PADDLE); return p; }
 async function start(p) { p.g.seats().forEach((s) => { s.step = 4; }); await p.g.begin(); p.state('g'); p.frame(16); }
 {
   const p = await racing(); p.press('pad0', A); p.press('pad1', A); p.press('pad2', A); await start(p); const r = p.g.race(); r.tick = sim.RACE_COUNT + 9;

@@ -58,7 +58,8 @@ const side = (r) => { const C = r.cars, t = Math.max(0, C[C_TILE] < 0 ? C[C_HINT
 // ---- saved settings
 {
   const { kidsSet: s } = kidsLoad({ help: 99, speed: 'fast', laps: 0, gas: 'no', on: false }); check(s.help === 10 && s.speed === 85 && s.laps === 1 && s.gas === true && s.on === false, 'broken saved values become allowed ones');
-  const k = kidsLoad(); k.kidsSave('help', 3); check(JSON.parse(k.store.kids).help === 3, 'a change is kept');
+  const k = kidsLoad(); k.kidsSave('help', 3); check(kidsLoad(JSON.parse(k.store.kids)).kidsSet.help === 3, 'a change is kept');
+  const helps = (saved) => { const x = kidsLoad(saved).kidsSet; return [x.help, x.help2, x.help3, x.help4, x.laps].join(); }; check(helps({}) === '5,5,5,5,2' && helps({ start: undefined, help: 7, help2: 9, laps: 4 }) === '5,5,5,5,4', 'every player starts at 5, also after a version that started higher');
 }
 // ---- several children in one race
 {

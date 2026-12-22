@@ -1,13 +1,15 @@
 // Kids mode: how much the game helps in a single race. The screens are in kidsui.js.
+const KIDS_START = 5; // steering help of every player at the start. Another number here also replaces the saved ones, once
 // name: [start value, lowest, highest]
-const KIDS_SLIDERS = { help: [7, 0, 10], help2: [9, 0, 10], help3: [9, 0, 10], help4: [9, 0, 10], speed: [85, 50, 100], laps: [2, 1, 5], rivals: [3, 0, 5], rest: [0, 0, 60] };
+const KIDS_SLIDERS = { help: [KIDS_START, 0, 10], help2: [KIDS_START, 0, 10], help3: [KIDS_START, 0, 10], help4: [KIDS_START, 0, 10], speed: [85, 50, 100], laps: [2, 1, 5], rivals: [3, 0, 5], rest: [0, 0, 60] };
 const KIDS_SWITCHES = { on: true, gas: true, items: true, friends: true, rescue: true, roads: true, arrow: true };
 const KIDS_ROAD = { len: -4, wid: 6 }; // short laps, wide roads
 const KIDS_SEEDS = [1007, 2007, 3007]; // circuits of every planet, all of them driven in test/kids-races.test.mjs
 const KIDS_CARE = 4; // full steering help after a rescue, s
 function kidsLoad() {
   let v = {}; try { v = JSON.parse(kept('kids', '{}')) || {}; } catch {}
-  const set = {}, chosen = { buddy: 0, seed: 0, buddy2: 1, car2: 1, paint2: 2, buddy3: 2, car3: 5, paint3: 4, buddy4: 3, car4: 2, paint4: 6 };
+  if (v.start !== KIDS_START) for (const k in v) if (k.startsWith('help')) delete v[k];
+  const set = { start: KIDS_START }, chosen = { buddy: 0, seed: 0, buddy2: 1, car2: 1, paint2: 2, buddy3: 2, car3: 5, paint3: 4, buddy4: 3, car4: 2, paint4: 6 };
   for (const k in KIDS_SWITCHES) set[k] = typeof v[k] === 'boolean' ? v[k] : KIDS_SWITCHES[k];
   for (const k in KIDS_SLIDERS) { const [d, lo, hi] = KIDS_SLIDERS[k]; set[k] = Number.isInteger(v[k]) ? clamp(v[k], lo, hi) : d; }
   for (const k in chosen) set[k] = Number.isInteger(v[k]) && v[k] >= 0 ? v[k] : chosen[k];
