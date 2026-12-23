@@ -19,6 +19,8 @@ export const CHILDREN = {
   'holds left': () => () => [1, 0], 'holds right': () => () => [-1, 0],
   'brakes at times': (r) => { let n = 0, b = 0; return () => { if (n-- <= 0) { b = b ? 0 : 1; n = b ? 30 + r() * 60 : 200 + r() * 300; } return [0, b ? IN_BACK : 0]; }; }
 };
+// A child who looks at the road: steers the right way, a quarter of a second late and not always enough.
+export const careful = (r) => { const seen = []; let n = 0, much = 1; return (race, i) => { const o = [0, 0]; sim.pilotKeys(race, i, o, false); seen.push(o[1] / 127); if (n-- <= 0) { n = SIM_HZ * (0.6 + r() * 1.4); much = 0.3 + r() * 0.4; } return [(seen.length > SIM_HZ / 4 ? seen.shift() : 0) * much, 0]; }; };
 // Drives one race of one child or, with a list, of several. Returns the finish time of the first child in seconds or 0, the longest stand in seconds, what else the tests ask about, and the times and stands of all.
 export function drive(kids, { planet, seed, type = 0, bots = 3, child, laps = 1, limit = 240, each }) {
   const all = [child].flat(), m = all.length;

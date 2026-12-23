@@ -5,7 +5,7 @@ const KIDS_SLIDERS = { help: [KIDS_START, 0, 10], help2: [KIDS_START, 0, 10], he
 const KIDS_SWITCHES = { on: true, gas: true, items: true, friends: true, rescue: true, roads: true, arrow: true };
 const KIDS_ROAD = { len: -4, wid: 6 }; // short laps, wide roads
 const KIDS_SEEDS = [1007, 2007, 3007]; // circuits of every planet, all of them driven in test/kids-races.test.mjs
-const KIDS_CARE = 4; // full steering help after a rescue, s
+const KIDS_CARE = 4; // the game steers a car that was stuck or fell until it is back in the middle, at most this long, s
 function kidsLoad() {
   let v = {}; try { v = JSON.parse(kept('kids', '{}')) || {}; } catch {}
   if (v.start !== KIDS_START) for (const k in v) if (k.startsWith('help')) delete v[k];
@@ -49,13 +49,30 @@ function kidsGrown(k) {
   const T = keyTable(), on = (a) => T[a].some((c) => keyDown.has(c));
   return { steer: on('left') || on('right'), gas: on('gas'), back: on('back') || on('brake') };
 }
+const KIDS_AHEAD = 0.5; // the help looks this far ahead, s
 const kidsEase = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-// 0 in the middle of the road, 1 at its edge or across it
-function kidsDanger(k) {
-  const C = race.cars, o = k.car * CAR_N, tr = race.track, t = max(0, C[o + C_TILE] < 0 ? C[o + C_HINT] : C[o + C_TILE]);
+// Is a reverse arrow in the way? It throws the car back, and a child would drive onto it again and again.
+function kidsThrown(k, t, speed) {
+  const C = race.cars, o = k.car * CAR_N, tr = race.track, T = tr.items, x = C[o + C_PX], y = C[o + C_PY], at = trackDist(tr, t, x, y), side = trackSide(tr, t, x, y);
+  for (let a = 0; a < race.items.length * ITEM_N; a += ITEM_N) if (T[a] === IT_BACK) {
+    const d = (T[a + IT_SD] - at + tr.len + 4) % tr.len - 4; // a little behind counts too
+    if (d < 8 + 1.2 * speed && abs(T[a + IT_SIDE] - side) < 6) return true;
+  }
+  return false;
+}
+// How much the game steers, 0 to 1. The road is the child's: the game steers only to bring a car back that is about to leave it or is stuck, and lets go in the middle.
+// level: 0.1 steps in at the very edge, 0.9 soon beside the middle, 1 drives by itself.
+function kidsShare(k, level, jumps) {
+  const C = race.cars, o = k.car * CAR_N, tr = race.track, t = max(0, C[o + C_TILE] < 0 ? C[o + C_HINT] : C[o + C_TILE]), vx = C[o + C_VX], vy = C[o + C_VY];
   const fx = 1 - 2 * (C[o + C_QY] ** 2 + C[o + C_QZ] ** 2), fy = 2 * (C[o + C_QX] * C[o + C_QY] + C[o + C_QW] * C[o + C_QZ]);
-  const side = abs(trackSide(tr, t, C[o + C_PX], C[o + C_PY])) / tr.w[t], turn = abs(atan2(fx * tr.dy[t] - fy * tr.dx[t], fx * tr.dx[t] + fy * tr.dy[t]));
-  return max(kidsEase(0.45, 0.8, side), kidsEase(0.25, 0.7, turn));
+  const side = trackSide(tr, t, C[o + C_PX], C[o + C_PY]) / tr.w[t], turn = abs(atan2(fx * tr.dy[t] - fy * tr.dx[t], fx * tr.dx[t] + fy * tr.dy[t]));
+  if (turn > 1.2 || C[o + C_TILE] < 0 || k.idle > 1.5) k.care = KIDS_CARE; // across the road, beside it or hardly moving
+  else if (abs(side) < 0.35 && turn < 0.35 && hypot(vx, vy) > 3) k.care = 0; // back in the middle: the child drives again
+  if (level === 1 || k.care > 0) return 1;
+  let i = t, rest = hypot(vx, vy) * KIDS_AHEAD + tr.dl[t] * trackCoord(tr, t, C[o + C_PX], C[o + C_PY]);
+  while (rest > tr.dl[i]) { rest -= tr.dl[i]; i = (i + 1) % tr.n; }
+  const next = trackSide(tr, i, C[o + C_PX] + vx * KIDS_AHEAD, C[o + C_PY] + vy * KIDS_AHEAD) / tr.w[i], from = 1.15 - 0.9 * level;
+  return max(kidsEase(from, from + 0.3, abs(next)), jumps || kidsThrown(k, t, hypot(vx, vy)) ? min(0.9, 0.5 + level) : 0); // who swerves before a jump is too slow for it
 }
 // One step of help for the child in this car. out: what the child does, as inputKeys wrote it, and then what the car gets.
 function kidsDrive(car, out) {
@@ -68,7 +85,7 @@ function kidsDrive(car, out) {
   const want = kidsPilot[1] / 127, stop = jumps && level > 0 && !grown.back ? 0 : out[0] & (IN_BACK | IN_BRAKE);
   if (!stop) out[0] &= ~(IN_BACK | IN_BRAKE);
   if (!grown.steer && level > 0) {
-    const a = level === 1 || k.care > 0 ? 1 : level + (1 - level) * min(1, 2 * level) * kidsDanger(k);
+    const a = kidsShare(k, level, jumps);
     out[1] = round(((1 - a) * child + a * want) * 127);
   }
   k.care = max(0, k.care - SIM_DT);
@@ -81,7 +98,7 @@ function kidsDrive(car, out) {
     out[0] |= (out[0] & IN_ACCEL ? kidsPilot[0] & IN_BOOST : 0) | kidsGun[0] & (IN_FIRE | IN_MINE);
   }
   const moves = !!(out[0] & IN_ACCEL) || (!stop && !!(out[0] & IN_BACK));
-  if (kidsSet.rescue && kidsNeeds(k, moves, speed)) { out[0] |= IN_RESET; k.care = KIDS_CARE; }
+  if (kidsNeeds(k, moves, speed) && kidsSet.rescue) { out[0] |= IN_RESET; k.care = KIDS_CARE; }
   kidsPoint(k, want, child, grown.steer);
   return out;
 }
@@ -95,10 +112,11 @@ function kidsNeeds(k, moves, speed) {
   if (k.stuck < 2.5 && k.idle < 5) return false;
   k.stuck = k.idle = 0; return true;
 }
-// The arrow shows only when the road turns and the child clearly does not.
+// The arrow shows only when the road turns and the child clearly does not, for a moment, then it rests.
 function kidsPoint(k, want, child, grown) {
-  const lost = kidsSet.arrow && !grown && k.care <= 0 && kidsHelp(k) < 9 && abs(want) > 0.45 && child * sign(want) < 0.1;
-  k.lost = lost ? min(1.2, k.lost + SIM_DT) : max(0, k.lost - 4 * SIM_DT);
+  const lost = kidsSet.arrow && !grown && k.care <= 0 && kidsHelp(k) < 9 && abs(want) > 0.7 && child * sign(want) < 0.1;
+  k.lost = lost ? k.lost + SIM_DT : k.lost > 0 ? max(0, k.lost - 4 * SIM_DT) : min(0, k.lost + SIM_DT);
+  if (k.lost > 2.1) k.lost = -3;
   if (k.lost > 0.6 && lost) k.arrow = sign(want);
 }
 // Rivals keep their weapons to themselves.

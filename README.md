@@ -7,10 +7,10 @@ This is a fork by a parent. It is not the official game, and alexz006 did not ma
 ## What is different
 
 - **Pictures in place of menus.** A child chooses a driver, a planet, a car and a colour. It is not necessary to read. The drivers are a panda, a bunny, a lion, a fairy, a princess and a robot.
-- **Steering help from 0 to 10.** At 0 the child steers alone. At 10 the car steers by itself.
+- **Steering help from 0 to 10.** The child steers. The game steers only when the car is about to leave the road or is stuck: it brings the car back to the middle and lets go. It also keeps the car straight before a jump and off the arrows that throw it back. With a higher number it helps sooner. At 0 it never helps. At 10 the car steers by itself.
 - **Auto gas** and **Auto boost, fire.** The child only has to steer. The brake still stops the car. Only just before a jump the game ignores it, because a slow car falls.
 - **Friendly weapons.** The other cars do not shoot, and no car breaks.
-- **Back on the road.** A car that falls or gets stuck comes back. Then it gets full steering help for a few seconds.
+- **Back on the road.** A car that falls or stays stuck is put back on the road.
 - **Two to four children on one screen.** Each child has a view, a control and a steering help of their own: refer to *Two to four children*.
 - **A party for each child at the finish.** The game does not show who was last.
 - **Made for the Logitech G29.** You can set up other wheels in the game. Nobody drove a race with a real wheel yet: refer to *What was not tested*.

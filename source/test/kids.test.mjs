@@ -1,5 +1,5 @@
 // Kids mode: the help, its switches, the grown-up at the keyboard, the arrow, the driver's moods and the break: node test/kids.test.mjs
-import { kidsLoad, random, drive, CHILDREN } from './kids-drive.mjs';
+import { kidsLoad, random, drive, careful, CHILDREN } from './kids-drive.mjs';
 import * as sim from '../../server/sim.mjs';
 const { CAR_N, C_TILE, C_HINT, C_PX, C_PY, C_VX, C_VY, C_LIFE, C_DEAD, IN_ACCEL: GAS, IN_BACK: BACK, IN_BRAKE: BRAKE, IN_FIRE: FIRE, IN_MINE: MINE, IN_BOOST: BOOST, IN_RESET: RESET } = sim;
 let bad = 0; const check = (ok, name, note = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${note !== '' ? '  ' + note : ''}`); if (!ok) bad++; };
@@ -14,9 +14,10 @@ const side = (r) => { const C = r.cars, t = Math.max(0, C[C_TILE] < 0 ? C[C_HINT
   check(same === steps, 'help 0: the steering passes unchanged', `${same}/${steps}`);
   const line = (child) => { const v = []; run({ ...alone, help: 10 }, child, { ...calm, each: (r, k, s) => { if (r.tick > sim.RACE_COUNT) v.push(s[0]); } }); return v.join(); };
   check(line('holds left') === line('holds right') && line('weaves') === line('hands off'), 'help 10: the car drives by itself whatever the child does');
-  const mean = (help, child) => { let v = 0, n = 0, edge = 0; run({ help }, child, { ...calm, limit: 40, each: (r) => { if (r.tick < 600) return; v += side(r); n++; if (Math.abs(side(r)) > width(r) * 0.6) edge++; } }); return [v / n, edge / n]; };
+  const mean = (help, child) => { let v = 0, n = 0, edge = 0, back = 0; run({ help }, child, { ...calm, limit: 40, each: (r) => { if (r.tick < 600) return; v += side(r); n++; if (Math.abs(side(r)) > width(r) * 0.8) edge++; if (r.kids[0].care) back++; } }); return [v / n, edge / n, back / n]; };
   for (const help of [5, 7]) { const d = Math.abs(mean(help, 'holds left')[0] - mean(help, 'holds right')[0]); check(d >= 1, `help ${help}: holding left or right takes the car to another place on the road`, d.toFixed(1) + ' m'); }
-  const edge = [3, 5, 7, 10].map((help) => (mean(help, 'weaves')[1] + mean(help, 'holds left')[1]) / 2); check(edge.every((v, i) => !i || v <= edge[i - 1] + 0.005) && edge[0] > edge[1] && edge[1] > edge[2], 'more help keeps the car nearer the road', edge.map((v) => v.toFixed(3)).join(' '));
+  const falls = (v) => v.every((x, i) => !i || x <= v[i - 1] + 0.01) && v.at(-1) < v[0] / 4, edge = [3, 5, 7].map((help) => mean(help, 'weaves')[1]), back = [1, 3, 5, 7].map((help) => mean(help, 'holds left')[2]), pc = (v) => v.map((x) => (x * 100).toFixed(0) + '%').join(' ');
+  check(falls(edge) && falls(back), 'more help: less time at the edge, and the car is stuck less often', pc(edge) + ', ' + pc(back));
 }
 // ---- the switches
 {
@@ -29,10 +30,14 @@ const side = (r) => { const C = r.cars, t = Math.max(0, C[C_TILE] < 0 ? C[C_HINT
   const armed = (friends) => { let shots = 0, low = Infinity, dead = 0; for (const planet of [0, 5]) run({ friends }, 'weaves', { planet, bots: 5, limit: 60, each: (r, k) => { for (let i = 1; i < r.n; i++) { if (k[i] & (FIRE | MINE)) shots++; low = Math.min(low, r.cars[i * CAR_N + C_LIFE]); if (r.cars[i * CAR_N + C_DEAD] > 0) dead++; } } }); return { shots, low, dead }; };
   const kind = armed(true), wild = armed(false); check(!kind.shots && !kind.dead && kind.low > 1e8 && wild.shots > 0, 'friendly weapons: no rival shoots, no car is wrecked', `${kind.shots} / ${wild.shots} shots`);
   const wall = (rescue) => { let resets = 0; const r = run({ rescue, help: 0 }, () => [1, 0], { bots: 0, limit: 40, each: (_, k) => { if (k[0] & RESET) resets++; } }); return resets; }; check(wall(true) > 0 && wall(false) === 0, 'a stuck car is put back on the road, unless switched off');
-{ // the grown-up steers into a wall until the rescue, then the child holds left
-    const kids = kidsLoad({ help: 1 }); let after = 0, own = 0, till = 0; kids.env.keyDown.set('ArrowLeft', 1);
-    drive(kids, { planet: 0, seed: SEEDS[0], bots: 0, limit: 40, child: () => { kids.hand(true); return [1, 0]; }, each: (r, k, s) => { if (!till && k[0] & RESET) { till = r.tick + 4 * sim.SIM_HZ; kids.env.keyDown.clear(); } else if (r.tick < till && r.cars[C_DEAD] <= 0) { after++; if (s[0] > 50) own++; } } }); // help 1 alone leaves the child more than half
-    check(after > 60 && own / after < 0.3, 'full steering help for a few seconds after a rescue', `${own}/${after}`);
+{ // who drives: the child on the road, the game with a car that is stuck, until it is back in the middle
+    const share = (help, planet) => { let n = 0, own = 0, last = 0; const f = careful(random(7)), r = run({ help }, (race, i) => { const v = f(race, i); last = Math.round(v[0] * 127); return v; }, { planet, seed: SEEDS[1], bots: 0, limit: 90, each: (race, k, s) => { if (race.tick > sim.RACE_COUNT && race.cars[sim.C_FIN] < 0) { n++; if (Math.abs(s[0] - last) < 7) own++; } } }); return r.time && !r.falls ? own / n : 0; };
+    for (const [help, least] of [[2, 0.97], [5, 0.92], [8, 0.85]]) { const v = Math.min(share(help, 0), share(help, 2)); check(v >= least, `help ${help}: a child who steers with the road steers alone`, (v * 100).toFixed(0) + '% of the race'); }
+    // a child who swerves: full steering, a third of a second late, sometimes the wrong way
+    const swerves = (r) => { const seen = []; let n = 0, much = 1, off = 0; return (race, i) => { const o = [0, 0]; sim.pilotKeys(race, i, o, false); seen.push(o[1] / 127); if (n-- <= 0) { n = sim.SIM_HZ * (0.6 + r() * 1.4); much = r() < 0.2 ? 0 : 0.5 + r() * 1.3; off = (r() - 0.5) * 0.5; } return [Math.max(-1, Math.min(1, (seen.length > 0.35 * sim.SIM_HZ ? seen.shift() : 0) * much + off)), 0]; }; };
+    const drops = (help) => { const r = run({ help }, swerves(random(7)), { planet: 2, seed: SEEDS[1], bots: 0, limit: 200 }); return r.time ? r.falls : 99; }; check(drops(5) === 0 && drops(0) > 0, 'the car stays straight before a jump and does not fall', `${drops(5)} falls, without help ${drops(0)}`);
+    check(run({ help: 2, rescue: false }, 'holds left', { bots: 0, limit: 120 }).time > 0, 'also with the rescue switched off');
+    for (const help of [1, 2, 5]) { let stood = 0, most = 0, back = 0, was = 0, resets = 0; const r = run({ help }, 'holds left', { bots: 0, limit: 120, each: (race, k) => { const v = race.kids[0].care; if (k[0] & RESET) resets++; stood = v ? stood + 1 : 0; most = Math.max(most, stood); if (was && !v && Math.abs(side(race)) < width(race) * 0.4) back++; was = v; } }); check(r.time > 0 && !resets && most < 3 * sim.SIM_HZ && (help === 5 || back > 2), `help ${help}: a stuck car is steered back to the middle, then the child drives again`, `${back} times, ${(most / sim.SIM_HZ).toFixed(1)} s at most`); }
   }
 }
 // ---- the grown-up at the keyboard
@@ -43,9 +48,9 @@ const side = (r) => { const C = r.cars, t = Math.max(0, C[C_TILE] < 0 ? C[C_HINT
 }
 // ---- the arrow
 {
-  let shown = 0, wrong = 0, early = 0, since = 0; const kids = kidsLoad({ help: 5 }), good = run({ help: 5 }, (r) => { const o = [0, 0]; sim.pilotKeys(r, 0, o, false); return [o[1] / 127, 0]; }, { bots: 0 });
-  drive(kids, { planet: 0, seed: SEEDS[0], bots: 0, limit: 40, child: () => [1, 0], each: (r) => { const o = [0, 0]; sim.pilotKeys(r, 0, o, false); if (kids.arrow()) { shown++; if (kids.arrow() > 0) wrong++; if (since < 0.5) early++; } since = o[1] < -57 ? Math.min(1.2, since + sim.SIM_DT) : Math.max(0, since - 4 * sim.SIM_DT); } });
-  check(shown > 0 && !wrong && !early, 'the arrow points the other way after half a second of wrong steering', `${shown} steps`); check(good.arrow === 0, 'and stays away from a child who steers right'); check(run({ help: 5, arrow: false }, () => [1, 0], { bots: 0 }).arrow === 0, 'or when switched off');
+  let shown = 0, wrong = 0, early = 0, since = 0, on = 0, long = 0; const kids = kidsLoad({ help: 5 }), good = run({ help: 5 }, (r) => { const o = [0, 0]; sim.pilotKeys(r, 0, o, false); return [o[1] / 127, 0]; }, { bots: 0 });
+  drive(kids, { planet: 0, seed: SEEDS[0], bots: 0, limit: 40, child: () => [1, 0], each: (r) => { const o = [0, 0]; sim.pilotKeys(r, 0, o, false); on = kids.arrow() ? on + 1 : 0; long = Math.max(long, on); if (kids.arrow()) { shown++; if (kids.arrow() > 0) wrong++; if (since < 0.5) early++; } since = o[1] < -57 ? Math.min(1.2, since + sim.SIM_DT) : Math.max(0, since - 4 * sim.SIM_DT); } });
+  check(shown > 0 && !wrong && !early, 'the arrow points the other way after half a second of wrong steering', `${shown} steps`); check(long > 30 && long <= 1.6 * sim.SIM_HZ, 'for a moment, then it rests', (long / sim.SIM_HZ).toFixed(1) + ' s'); check(good.arrow === 0, 'and stays away from a child who steers right'); check(run({ help: 5, arrow: false }, () => [1, 0], { bots: 0 }).arrow === 0, 'or when switched off');
 }
 // ---- only here, never online, in the campaign or with the mode off
 {
