@@ -157,9 +157,9 @@ const KIDS_WORDS = { gas: 'Auto gas', items: 'Auto boost, fire', friends: 'Frien
 const wheelTurn = (v) => { const p = wheelPads().find(wheelMap); return p && wheelIsG29(p) ? v + '&deg;' : round(v / WHEEL_WAY * 100) + '%'; };
 const kidsLevelText = (v) => !v ? 'Off' : v === 10 ? 'All' : v;
 const KIDS_ROWS_SET = {
-  help: ['Steering help', kidsLevelText], help2: ['Help, player 2', kidsLevelText], help3: ['Help, player 3', kidsLevelText], help4: ['Help, player 4', kidsLevelText], speed: ['Game speed', (v) => v + '%'], laps: ['Laps', String], rivals: ['Other cars', (v) => v || 'None'], rest: ['Break after', (v) => v ? v + ' min' : 'Never']
+  help: ['Steering help', kidsLevelText], help2: ['Help, player 2', kidsLevelText], help3: ['Help, player 3', kidsLevelText], help4: ['Help, player 4', kidsLevelText], bite: ['Sharp turns at speed', String], speed: ['Game speed', (v) => v + '%'], laps: ['Laps', String], rivals: ['Other cars', (v) => v || 'None'], rest: ['Break after', (v) => v ? v + ' min' : 'Never']
 };
-const WHEEL_ROWS_SET = { angle: ['Full steering at', wheelTurn], bite: ['Sharp turns at speed', String], calm: ['Calm middle', (v) => v || 'Off'], motor: ['Motor strength', (v) => v || 'Off'] };
+const WHEEL_ROWS_SET = { angle: ['Full steering at', wheelTurn], calm: ['Calm middle', (v) => v || 'Off'], motor: ['Motor strength', (v) => v || 'Off'] };
 const kidsSlide = (id, kind, k, title, v, lo, hi, text, face = '') => `<label><span>${face}${title}</span><input type=range id=${id} aria-label="${title}" min=${lo} max=${hi} step=1 value=${v} data-${kind}="${k}"><output>${text(v)}</output></label>`;
 const kidsHead = (t, btns) => `<div class=r style="align-items:center;gap:6px;min-height:36px"><div class=k style="margin-right:auto">${t}</div>${btns}</div>`;
 const KIDS_SMALL = 'font-size:20px;min-height:36px;padding:6px 14px 2px';
@@ -200,7 +200,7 @@ async function kidsTabAct(v, w) {
   else if (v === 'setup') { if (!wheelAskStart()) wheelNote = 'No wheel was found.'; }
   else if (v === 'stop') wheelAskStop();
   else if (v === 'standard') wheelStandard();
-  else if (v === 'motor') { if (!wheelSet.motor) wheelSave('motor', WHEEL_SLIDERS.motor[0]); await wheelAllow(); }
+  else if (v === 'motor') { if (!wheelSet.motor) wheelSave('motor', WHEEL_SLIDERS.motor[0]); await wheelAllow(); if (!wheelHid) for (const b of document.querySelectorAll('#cg button.motor')) b.textContent = 'Motor is off. Try again'; }
   else if (v === 'wheelstart') for (const k in WHEEL_SLIDERS) wheelSave(k, WHEEL_SLIDERS[k][0]);
   else return;
   if (campScr === 'opt') campDraw();

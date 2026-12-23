@@ -90,7 +90,7 @@ function inputKeys(out) {
   let b = (up > dn ? IN_ACCEL : dn > 0 ? IN_BACK : up > 0 ? IN_ACCEL : 0) | (k('brake') ? IN_BRAKE : 0) | (k('mine') ? IN_MINE : 0) | (k('fire') ? IN_FIRE : 0) | (k('boost') ? IN_BOOST : 0);
   let s = lf > rt ? 1 : rt > 0 ? -1 : lf > 0 ? 1 : 0, lg = up > 0 ? 1 : 0, lb = dn > 0 ? 1 : 0, lk = b & IN_BRAKE ? 1 : 0;
   keyTap.clear();
-  let stick = false;
+  let stick = false, turned = false; // turned: by a wheel
   if (pad) {
     // smooth steering from a stick side assigned to it
     const T = padTable(), sides = (T.left.includes(18) ? 1 << 18 : 0) | (T.right.includes(19) ? 1 << 19 : 0), x = sides & (pad.x < 0 ? 1 << 18 : 1 << 19) ? pad.x : 0;
@@ -109,7 +109,7 @@ function inputKeys(out) {
     if (!up && !dn) { // held arrows drive in place of the pedals
       if (wheel.brake > 0 && wheel.brake >= wheel.gas) { b = b & ~IN_ACCEL | IN_BACK; lb = wheel.brake; } else if (wheel.gas > 0) { b = b & ~IN_BACK | IN_ACCEL; lg = wheel.gas; }
     }
-    if (abs(wheel.x) > abs(s)) { s = -wheel.x * wheelBite(hypot(race.cars[me * CAR_N + C_VX], race.cars[me * CAR_N + C_VY])); stick = true; }
+    if (abs(wheel.x) > abs(s)) { s = -wheel.x; stick = turned = true; }
   }
   if (touchOn) {
     const T = touchKeys(); b |= T.b; if (T.b & IN_BACK) b &= ~IN_ACCEL;
@@ -118,6 +118,7 @@ function inputKeys(out) {
   }
   if (gasTwice) b |= IN_BOOST; gasTwice = false;
   if (!stick) s = digitalSteer(s, race.desc[me], race.cars);
+  if (turned || kidsRacing()) { const most = kidsBite(hypot(race.cars[me * CAR_N + C_VX], race.cars[me * CAR_N + C_VY])); s = stick ? s * most : clamp(s, -most, most); }
   out[0] = b; out[1] = round(clamp(s, -1, 1) * 127); out[2] = round((b & IN_BRAKE ? lk : b & IN_ACCEL ? lg : b & IN_BACK ? lb : 1) * 255) || 255;
   return out;
 }

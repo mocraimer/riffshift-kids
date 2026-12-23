@@ -7,8 +7,8 @@ const WHEEL_BTN = { gas: [4], back: [5], fire: [0], boost: [1], mine: [2], horn:
 const WHEEL_WAY = 450; // a G29 turns this far to each side, degrees
 const WHEEL_HAT = 9;
 // name: [start value, lowest, highest]. angle: degrees to one side for full steering, calm: how calm the middle is,
-// bite: how sharp the car turns at speed, motor: how strong the motor holds the middle and the end of the way
-const WHEEL_SLIDERS = { angle: [45, 30, 180], calm: [0, 0, 10], bite: [5, 2, 10], motor: [10, 0, 10] };
+// motor: how strong the motor holds the middle and the end of the way
+const WHEEL_SLIDERS = { angle: [45, 30, 180], calm: [0, 0, 10], motor: [10, 0, 10] };
 const wheelKey = (k) => 'wheel' + k[0].toUpperCase() + k.slice(1);
 const wheelSet = {}; for (const k in WHEEL_SLIDERS) { const [d, lo, hi] = WHEEL_SLIDERS[k], v = round(+kept(wheelKey(k), d)); wheelSet[k] = Number.isFinite(v) ? clamp(v, lo, hi) : d; }
 const wheelSave = (k, v) => { wheelSet[k] = v; keep(wheelKey(k), v); };
@@ -31,8 +31,6 @@ function wheelCurve(raw) {
   const x = clamp(abs(raw) * WHEEL_WAY / wheelSet.angle, 0, 1);
   return x < 0.02 ? 0 : sign(raw) * ((x - 0.02) / 0.98) ** (1 + wheelSet.calm * 0.12);
 }
-// The share of the lock that a fully turned wheel gives at this speed, m/s. Children turn it to the end: a full lock at speed makes the car slide.
-const wheelBite = (speed) => clamp(wheelSet.bite / max(speed, 1), wheelSet.bite * 0.04, 1);
 // the hat of a wheel: eight steps from -1 to 1, anything else is nobody
 function wheelHat(v) {
   const h = (v + 1) * 3.5, k = round(h); if (!(k >= 0 && k < 8 && abs(h - k) < 0.1)) return '';
@@ -108,7 +106,8 @@ let wheelHid = null, wheelHidOut = null, wheelPulls = 0, wheelNote = '';
 let wheelStuck = null; // [device, report] of a motor that refused a command and may still pull: it is told to let go until it does
 const wheelBytes = (r) => r.items.reduce((n, i) => n + i.reportSize * i.reportCount, 0) >> 3;
 async function wheelOpen(list) {
-  for (const d of list) for (const c of d.collections) for (const r of c.outputReports || []) if (wheelBytes(r) >= 7 && WHEEL_HID.some((w) => w.productId === d.productId && w.vendorId === d.vendorId)) {
+  // The G29 is several devices. Only the one that steers (page 1) has the motor, the others are Logitech's service channel.
+  for (const d of list) for (const c of d.collections) if (c.usagePage === 1) for (const r of c.outputReports || []) if (wheelBytes(r) >= 7 && WHEEL_HID.some((w) => w.productId === d.productId && w.vendorId === d.vendorId)) {
     if (!d.opened) await d.open();
     wheelHid = d; wheelHidOut = { id: r.reportId, size: wheelBytes(r) }; wheelPulls = wheelStuck ? -1 : 0; wheelStuck = null; return true;
   }

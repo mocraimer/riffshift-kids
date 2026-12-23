@@ -2,7 +2,6 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import * as sim from '../../server/sim.mjs';
-import { kidsLoad, drive } from './kids-drive.mjs';
 const { IN_ACCEL: GAS, IN_BACK: BACK, IN_FIRE: FIRE, IN_BOOST: BOOST, IN_MINE: MINE } = sim;
 let bad = 0; const check = (ok, name, note = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${note !== '' ? '  ' + note : ''}`); if (!ok) bad++; };
 const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
@@ -16,13 +15,13 @@ function page(store = {}, hid = null) {
   st.items = [];
   const cars = new Float64Array(sim.CAR_N), env = { ...sim, structuredClone, Math, body, document: doc, setInterval: (f) => timers.push(f), console: { warn: () => {} }, performance: { now: () => st.T }, keep: (k, v) => { store[k] = String(v); }, kept: (k, d) => store[k] ?? d,
     navigator: { getGamepads: () => st.pads, ...(hid ? { hid } : {}) }, addEventListener: (n, f) => (on[n] ??= []).push(f), $: () => box, race: { desc: [{ steerSpeed: 4 }], cars }, touchOn: false, touchShow() {}, uiSound() {}, campDraw() {}, Event: class {} };
-  const g = runInNewContext(`let campScr = 'kids', campOn = false, mainSee = '', held = false, paused = false; const trackOffsets = {}, raceGo = () => true;\n${src('keys.js')}\n${src('wheel.js')}\n${src('input.js')}\n${src('menunav.js')}\n${src('kids.js')}\n${src('seats.js')}
-    ;({ padFrame, navSync, inputKeys, KEY_ONCE, wheelSet, wheelSave, wheelCurve, wheelBite, wheelAsks, wheelAskStart, wheelAskStop, wheelAskFrame, wheelStandard, wheelAllow, wheelPull, wheelPullFrame, wheel: () => wheel, ask: () => wheelAsk, maps: () => wheelMaps, note: () => wheelNote, pause: (v) => { paused = v; }, scr: (v) => { campScr = v; } })`, env);
+  const g = runInNewContext(`let campScr = 'kids', campOn = false, mainSee = '', held = false, paused = false, demo = false; const trackOffsets = {}, raceGo = () => true;\n${src('keys.js')}\n${src('wheel.js')}\n${src('input.js')}\n${src('menunav.js')}\n${src('kids.js')}\n${src('seats.js')}
+    ;({ padFrame, navSync, inputKeys, KEY_ONCE, wheelSet, wheelSave, wheelCurve, wheelAsks, wheelAskStart, wheelAskStop, wheelAskFrame, wheelStandard, wheelAllow, wheelPull, wheelPullFrame, wheel: () => wheel, ask: () => wheelAsk, maps: () => wheelMaps, note: () => wheelNote, pause: (v) => { paused = v; }, scr: (v) => { campScr = v; } })`, env);
   g.KEY_ONCE.Escape = () => log.push('pause');
   const out = [0, 0, 255];
   const read = () => { out[0] = out[1] = 0; out[2] = 255; g.inputKeys(out); return [...out]; };
   const frame = (axes, buttons = [], id = G29, more = {}) => { st.T += 16; st.pads = axes ? [{ id, index: 0, connected: true, mapping: '', axes, buttons: Array.from({ length: 25 }, (_, i) => ({ value: buttons.includes(i) ? 1 : 0 })), ...more }] : []; g.padFrame(st.T); g.navSync(); };
-  return { g, st, log, body, doc, store, timers, speed: (v) => { cars[sim.C_VX] = v; }, fire: (n) => on[n]?.forEach((f) => f({})), docFire: (n) => docOn[n]?.forEach((f) => f({})), key: (n, code) => on[n].forEach((f) => f({ code, key: code, repeat: false, preventDefault() {}, target: body })), frame, read, drive: (axes, buttons, id) => { frame(axes, buttons, id); return read(); } };
+  return { g, st, log, body, doc, store, timers, speed: (v) => { cars[sim.C_VX] = v; }, steered: (v) => { cars[sim.C_STEER] = v; }, kids: (v) => { env.race.kids = v ? [] : null; }, fire: (n) => on[n]?.forEach((f) => f({})), docFire: (n) => docOn[n]?.forEach((f) => f({})), key: (n, code) => on[n].forEach((f) => f({ code, key: code, repeat: false, preventDefault() {}, target: body })), frame, read, drive: (axes, buttons, id) => { frame(axes, buttons, id); return read(); } };
 }
 const deg = (v) => v / 450; // the axis of a G29 that is turned so far, right positive
 const at = (changes) => REST.map((v, i) => changes[i] ?? v);
@@ -55,8 +54,8 @@ const at = (changes) => REST.map((v, i) => changes[i] ?? v);
 }
 // ---- the grown-up's sliders
 {
-  const p = page({ wheelAngle: '400', wheelCalm: 'x', wheelBite: '0', wheelTurn: '84', wheelPull: '3' }), { wheelCurve, wheelSave, wheelSet } = p.g, c = (v) => wheelCurve(deg(v)), near = (a, b) => Math.abs(a - b) < 0.02;
-  check([wheelSet.angle, wheelSet.calm, wheelSet.bite, wheelSet.motor].join() === '180,0,2,10', 'broken saved values become allowed ones, those of an earlier version say nothing', JSON.stringify(wheelSet));
+  const p = page({ wheelAngle: '400', wheelCalm: 'x', wheelTurn: '84', wheelPull: '3' }), { wheelCurve, wheelSave, wheelSet } = p.g, c = (v) => wheelCurve(deg(v)), near = (a, b) => Math.abs(a - b) < 0.02;
+  check([wheelSet.angle, wheelSet.calm, wheelSet.motor].join() === '180,0,10', 'broken saved values become allowed ones, those of an earlier version say nothing', JSON.stringify(wheelSet));
   check(near(c(90), 0.5) && c(180) === 1 && c(-180) === -1, 'angle 180: straight over the whole way');
   wheelSave('angle', 30); check(c(30) === 1 && near(c(15), 0.49), 'angle 30: full steering after 30 degrees');
   wheelSave('angle', 45); const plain = c(15); wheelSave('calm', 10); check(c(15) < plain * 0.4 && c(45) === 1, 'calm 10: calmer around the middle, full at the same place');
@@ -66,12 +65,9 @@ const at = (changes) => REST.map((v, i) => changes[i] ?? v);
 {
   const p = page(), full = (v) => { p.speed(v); return p.drive(at({ 0: deg(-45) }))[1]; }; p.body.classList.set('g'); const row = [0, 5, 10, 15, 25, 60].map(full);
   check(row[0] === 127 && row[1] === 127 && row[2] < 80 && row[3] < row[2] && row[4] < 40 && row[4] === row[5] && row[5] > 20, 'the faster the car, the less a full turn steers, never nothing', row.join());
-  const keys = (wheel) => { const q = page(); q.body.classList.set('g'); if (wheel) q.frame(REST); q.speed(25); q.key('keydown', 'ArrowLeft'); return q.read()[1]; }; check(keys(true) === keys(false) && keys(true) > 0, 'the arrow keys steer as without a wheel');
-  // a child who grabs the wheel: all the way to one side, a third of a second late, through the real help. Share of the race the car slides, and the time
-  const { C_VX, C_VY, C_QX, C_QY, C_QZ, C_QW } = sim, grab = (share) => { let slide = 0, steps = 0, time = 0; for (const planet of [0, 3]) { const seen = []; let turn = 0; time += drive(kidsLoad(), { planet, seed: 1007, bots: 0, limit: 150, child: (race) => {
-    const C = race.cars, o = [0, 0], v = Math.hypot(C[C_VX], C[C_VY]), a = Math.atan2(2 * (C[C_QX] * C[C_QY] + C[C_QW] * C[C_QZ]), 1 - 2 * (C[C_QY] ** 2 + C[C_QZ] ** 2)) - Math.atan2(C[C_VY], C[C_VX]); steps++; if (v > 5 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > 0.44) slide++;
-    sim.pilotKeys(race, 0, o, false); seen.push(o[1]); const late = seen.length > 18 ? seen.shift() : 0; turn += Math.max(-4, Math.min(4, (Math.abs(late) < 28 ? 0 : Math.sign(late) * 60) - turn)); return [p.g.wheelCurve(deg(turn)) * share(v), 0]; } }).time || 999; } return [slide / steps * 100, time]; };
-  const now = grab(p.g.wheelBite), plain = grab(() => 1); check(now[0] < 3 && plain[0] > now[0] * 3 && now[1] < plain[1] * 0.85, 'a child who turns it to the end gets round without sliding, which a full lock at every speed does not give', [now, plain].map(([a, t]) => `${a.toFixed(1)} % sliding, ${t.toFixed(0)} s`).join(' against '));
+  // keys and pads: the same limit in Kids mode, none in the original game
+  const other = (kids, pad) => { const q = page(); q.body.classList.set('g'); q.kids(kids); q.speed(25); if (pad) { q.st.pads = [{ id: 'Xbox', index: 0, connected: true, mapping: 'standard', axes: [-1, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ value: 0 })) }]; q.g.padFrame(q.st.T += 16); } else { q.key('keydown', 'ArrowLeft'); q.steered(0.3); } return q.read()[1]; };
+  check(other(true, false) === row[4] && other(true, true) === row[4], 'arrow keys and a pad held to the end steer no more than the wheel', [other(true, false), other(true, true)].join()); check(other(false, true) === 127 && other(false, false) > 60, 'in the original game they steer as before', [other(false, false), other(false, true)].join());
 }
 // ---- picture menus
 {
@@ -100,8 +96,9 @@ const at = (changes) => REST.map((v, i) => changes[i] ?? v);
 }
 // ---- the motor
 {
-  const sent = [], dev = { vendorId: 0x046d, productId: 0xc24f, opened: false, collections: [{ outputReports: [{ reportId: 0, items: [{ reportSize: 8, reportCount: 7 }] }] }], open: async () => { dev.opened = true; }, sendReport: async (id, d) => { sent.push([...d]); } };
-  const hidOn = {}, hid = { addEventListener: (n, f) => { hidOn[n] = f; }, getDevices: async () => [], requestDevice: async () => [dev] }, p = page({}, hid), off = () => sent.at(-1)?.[0] === 0xf5, go = () => { p.body.classList.set('g'); p.st.focus = true; p.doc.hidden = false; p.g.pause(false); p.frame(REST); p.g.wheelPullFrame(); };
+  const sent = [], dev = { vendorId: 0x046d, productId: 0xc24f, opened: false, collections: [{ usagePage: 1, outputReports: [{ reportId: 0, items: [{ reportSize: 8, reportCount: 16 }] }] }], open: async () => { dev.opened = true; }, sendReport: async (id, d) => { sent.push([...d]); } };
+  const wrong = [], other = { ...dev, collections: [{ usagePage: 0xff00, outputReports: [{ reportId: 0x11, items: [{ reportSize: 8, reportCount: 19 }] }] }], open: async () => { wrong.push('open'); }, sendReport: async () => { wrong.push('sent'); } }; // as a real G29 on Windows
+  const hidOn = {}, hid = { addEventListener: (n, f) => { hidOn[n] = f; }, getDevices: async () => [], requestDevice: async () => [other, dev] }, p = page({}, hid), off = () => sent.at(-1)?.[0] === 0xf5, go = () => { p.body.classList.set('g'); p.st.focus = true; p.doc.hidden = false; p.g.pause(false); p.frame(REST); p.g.wheelPullFrame(); };
   check(!p.g.wheelAsks(), 'no wheel, no question'); go(); check(!sent.length, 'nothing is sent before a grown-up allowed it'); check(p.g.wheelAsks() && !page({}).g.wheelAsks(), 'the button for the motor shows'); check(await p.g.wheelAllow() && !sent.length, 'allowing it moves nothing yet'); check(!p.g.wheelAsks(), 'and the button is gone');
   go(); check(sent.length === 3 && sent[0][0] === 0xf5, 'in a race it starts two springs, in place of the wheel\'s own centring');
   { // what each spring says: its place for one of four, its free part in degrees, its largest share of the motor's force
@@ -109,6 +106,7 @@ const at = (changes) => REST.map((v, i) => changes[i] ?? v);
     check(mid.kind === 0x0b && end.kind === 0x0b && mid.slot !== end.slot && mid.k === 0xff && !mid.turned && !end.turned, 'two springs that push back, at two places of the wheel\'s memory', JSON.stringify([mid, end]));
     check(near(mid.from, 0, 0.5) && near(mid.to, 0, 0.5) && near(mid.force, 0.3, 0.01), 'one holds the middle with 30 % of the force'); check(near(end.from, -45, 0.5) && near(end.to, 45, 0.5) && near(end.force, 0.6, 0.01), 'the other is the end of the way, 60 % from 45 degrees on');
   }
+  check(!wrong.length, 'and nothing to the other devices of the wheel, whatever their order');
   go(); check(sent.length === 3, 'the same strength is sent once');
   const ends = { pause: () => p.g.pause(true), finish: () => p.body.classList.set('g f'), menu: () => p.body.classList.set('k'), 'lost graphics': () => p.body.classList.set('l e'), 'a wheel that is gone': () => p.frame(null), 'strength zero': () => p.g.wheelSave('motor', 0) };
   for (const [name, end] of Object.entries(ends)) { p.g.wheelSave('motor', 5); go(); const was = !off(); end(); p.g.wheelPullFrame(); check(was && off(), 'it lets go: ' + name); }

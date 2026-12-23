@@ -7,7 +7,7 @@ This is a fork by a parent. It is not the official game, and alexz006 did not ma
 ## What is different
 
 - **Pictures in place of menus.** A child chooses a driver, a planet, a car and a colour. It is not necessary to read. The drivers are a panda, a bunny, a lion, a fairy, a princess and a robot.
-- **Steering help from 0 to 10.** The child steers. The game steers only when the car is about to leave the road or is stuck: it brings the car back to the middle and lets go. It also keeps the car straight before a jump and off the arrows that throw it back. With a higher number it helps sooner. At 0 it never helps. At 10 the car steers by itself.
+- **Steering help from 0 to 10.** The child steers and learns it. The game steers only very close to the edge of the road, and lets go when the car is off the edge. A child who already steers back is left alone. The game also straightens a car that goes to a jump at an angle, and brings back a car that is stuck. With a higher number it starts further from the edge: at 5 less than a metre, at 9 almost four metres. At 0 it never helps. At 10 the car steers by itself.
 - **Auto gas** and **Auto boost, fire.** The child only has to steer. The brake still stops the car. Only just before a jump the game ignores it, because a slow car falls.
 - **Friendly weapons.** The other cars do not shoot, and no car breaks.
 - **Back on the road.** A car that falls or stays stuck is put back on the road.
@@ -55,9 +55,9 @@ Connect the wheel before or during the game. Then press one of its buttons, beca
 
 If the pedals are wrong, or you have a different wheel, press **G** and click **Set up**. The game asks you to press each pedal and to turn the wheel.
 
-The car steers fully when the wheel is turned 45 degrees to the left or right. At speed, a full turn steers less, so the car follows the bend and does not spin.
+The car steers fully when the wheel is turned 45 degrees to the left or right. At speed, a full turn steers less, so the car follows the bend and does not spin. This is the same for the wheel, a gamepad and the keys.
 
-**The motor of a G29** holds the wheel in the middle and stops it at full steering, so a child feels where the end is. Click the yellow button **Turn the wheel's motor on** in the picture menu. The browser asks which wheel it can use. You must do this again after every start of the browser. The motor works only during a race. Other wheels do not have it.
+**The motor of a G29** holds the wheel in the middle and stops it at full steering, so a child feels where the end is. Click the yellow button **Turn the wheel's motor on** in the picture menu. The browser asks which wheel it can use. If it does not work, the button says so, and the screen for grown-ups says why. You must do this again after every start of the browser. The motor works only during a race. Other wheels do not have it.
 
 ## Two to four children
 
@@ -90,9 +90,9 @@ Press **G** on the keyboard, in the pictures or in a race. This screen shows all
 - The child wants to do more: move **Steering help** down, then turn **Auto gas** off.
 - The game is too fast: move **Game speed** down.
 - The child turns the wheel too far or not far enough: change **Full steering at**. It starts at 45 degrees.
-- The car slides, or does not get round the bends: change **Sharp turns at speed**. Lower slides less, higher turns more.
+- The car slides, or does not get round the bends, with any control: change **Sharp turns at speed**. Lower slides less, higher turns more.
 - The car swerves at small movements: raise **Calm middle**.
-- The motor is too strong or too weak: change **Motor strength**. **Start values** puts all four back.
+- The motor is too strong or too weak: change **Motor strength**. **Start values** puts the three values of the wheel back.
 - You want play to end after some minutes: set **Break after**. The child can finish the race. Then the driver sleeps until you press **G**.
 
 To play the original game with the campaign and multiplayer, click **Off: the original game**. The wheel works there too.
