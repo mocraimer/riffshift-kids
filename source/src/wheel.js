@@ -5,11 +5,13 @@ const WHEEL_G29 = { steer: 0, turn: 1, gas: { axis: 2, rest: 1 }, brake: { axis:
 // Buttons: 0-3 cross square circle triangle, 4 and 5 right and left paddle, 6 and 7 R2 L2, 9 Options, 23 the red dial, 24 PS.
 const WHEEL_BTN = { gas: [4], back: [5], fire: [0], boost: [1], mine: [2], horn: [3], pause: [9, 24], press: [0, 4, 6, 23], undo: [2, 5, 7] };
 const WHEEL_WAY = 450; // a G29 turns this far to each side, degrees
-const WHEEL_TURN = [30, 180], WHEEL_SOFT = [0, 10], WHEEL_PULL = [0, 10], WHEEL_PULL_START = 4, WHEEL_HAT = 9;
-const wheelNum = (key, d, [lo, hi]) => { const v = round(+kept(key, d)); return Number.isFinite(v) ? clamp(v, lo, hi) : d; };
-// turn: degrees to one side for full steering, soft: how calm the middle is, pull: the motor's way back to the middle
-const wheelSet = { turn: wheelNum('wheelTurn', 70, WHEEL_TURN), soft: wheelNum('wheelSoft', 3, WHEEL_SOFT), pull: wheelNum('wheelPull', 0, WHEEL_PULL) };
-const wheelSave = (k, v) => { wheelSet[k] = v; keep('wheel' + k[0].toUpperCase() + k.slice(1), v); };
+const WHEEL_HAT = 9;
+// name: [start value, lowest, highest]. angle: degrees to one side for full steering, calm: how calm the middle is,
+// bite: how sharp the car turns at speed, motor: how strong the motor holds the middle and the end of the way
+const WHEEL_SLIDERS = { angle: [45, 30, 180], calm: [0, 0, 10], bite: [5, 2, 10], motor: [10, 0, 10] };
+const wheelKey = (k) => 'wheel' + k[0].toUpperCase() + k.slice(1);
+const wheelSet = {}; for (const k in WHEEL_SLIDERS) { const [d, lo, hi] = WHEEL_SLIDERS[k], v = round(+kept(wheelKey(k), d)); wheelSet[k] = Number.isFinite(v) ? clamp(v, lo, hi) : d; }
+const wheelSave = (k, v) => { wheelSet[k] = v; keep(wheelKey(k), v); };
 // own layouts by device name, made by the setup
 const wheelAxisOk = (n) => Number.isInteger(n) && n >= 0 && n < 32, wheelPedalOk = (p) => p && wheelAxisOk(p.axis) && abs(p.rest) === 1;
 const wheelMapOk = (m) => m && wheelAxisOk(m.steer) && abs(m.turn) === 1 && wheelPedalOk(m.gas) && wheelPedalOk(m.brake);
@@ -26,9 +28,11 @@ function wheelPedal(p, name, { axis, rest }) {
 }
 // raw: -1..1 of the whole way, left negative
 function wheelCurve(raw) {
-  const x = clamp(abs(raw) * WHEEL_WAY / wheelSet.turn, 0, 1);
-  return x < 0.02 ? 0 : sign(raw) * ((x - 0.02) / 0.98) ** (1 + wheelSet.soft * 0.12);
+  const x = clamp(abs(raw) * WHEEL_WAY / wheelSet.angle, 0, 1);
+  return x < 0.02 ? 0 : sign(raw) * ((x - 0.02) / 0.98) ** (1 + wheelSet.calm * 0.12);
 }
+// The share of the lock that a fully turned wheel gives at this speed, m/s. Children turn it to the end: a full lock at speed makes the car slide.
+const wheelBite = (speed) => clamp(wheelSet.bite / max(speed, 1), wheelSet.bite * 0.04, 1);
 // the hat of a wheel: eight steps from -1 to 1, anything else is nobody
 function wheelHat(v) {
   const h = (v + 1) * 3.5, k = round(h); if (!(k >= 0 && k < 8 && abs(h - k) < 0.1)) return '';
@@ -88,10 +92,18 @@ function wheelAskFrame() {
 }
 function wheelStandard() { wheelMaps = {}; keep('wheelMaps', '{}'); wheelLive = {}; }
 
-// ---- the pull to the middle: the wheel's own centring motor through WebHID
-// Commands of hid-lg4ff in Linux: f5 off, fe 0d k k force then 14 on. The strongest here is a quarter of the wheel's force.
+// ---- the wheel's own motor through WebHID: one spring holds the middle, a second one twice as strong is the end of the way at full steering
+// Commands of the G29 as in the Linux drivers hid-lg4ff and new-lg4ff: f3 ends the springs, f5 the wheel's own centring.
 const WHEEL_HID = [{ vendorId: 0x046d, productId: 0xc24f }];
-const wheelCommands = (pull) => pull > 0 ? [[0xfe, 0x0d, 1 + round(pull / 5), 1 + round(pull / 5), round(pull * 6.4), 0, 0], [0x14, 0, 0, 0, 0, 0, 0]] : [[0xf5, 0, 0, 0, 0, 0, 0]];
+// Nothing between two places of the whole way, -1 to 1. Outside them it pushes back with up to this share of the motor's force.
+function wheelSpring(slot, from, to, force) {
+  const [a, b] = [from, to].map((v) => clamp(round((v + 1) * 1023.5), 0, 2047));
+  return [(16 << slot) + 1, 0x0b, a >> 3, b >> 3, 0xff, (b & 7) << 5 | (a & 7) << 1, round(force * 255)];
+}
+function wheelCommands(motor) {
+  if (!motor) return [[0xf3, 0, 0, 0, 0, 0, 0], [0xf5, 0, 0, 0, 0, 0, 0]];
+  const end = wheelSet.angle / WHEEL_WAY; return [[0xf5, 0, 0, 0, 0, 0, 0], wheelSpring(1, 0, 0, motor * 0.03), wheelSpring(2, -end, end, motor * 0.06)];
+}
 let wheelHid = null, wheelHidOut = null, wheelPulls = 0, wheelNote = '';
 let wheelStuck = null; // [device, report] of a motor that refused a command and may still pull: it is told to let go until it does
 const wheelBytes = (r) => r.items.reduce((n, i) => n + i.reportSize * i.reportCount, 0) >> 3;
@@ -110,7 +122,7 @@ async function wheelAllow() {
     else {
       const list = await navigator.hid.requestDevice({ filters: WHEEL_HID }).catch(() => null); // refused without a click of the mouse or a key
       if (!list) wheelNote = 'The browser did not ask. Click the button with the mouse.';
-      else if (!await wheelOpen(list)) wheelNote = 'No G29 was chosen. The wheel steers without the pull too.';
+      else if (!await wheelOpen(list)) wheelNote = 'No G29 was chosen. The wheel steers without the motor too.';
     }
   } catch (e) { wheelLost(e); }
   return !!wheelHid;
@@ -118,7 +130,9 @@ async function wheelAllow() {
 // A wheel allowed before needs no question.
 async function wheelFind() { try { if (navigator.hid) await wheelOpen(await navigator.hid.getDevices()); } catch (e) { wheelLost(e); } }
 if (navigator.hid) { navigator.hid.addEventListener('connect', wheelFind); navigator.hid.addEventListener('disconnect', (e) => { if (e.device === wheelHid) { wheelHid = null; wheelPulls = 0; } if (wheelStuck && e.device === wheelStuck[0]) wheelStuck = null; }); }
-function wheelLost(e) { console.warn('wheel motor: ' + e.message); wheelHid = null; wheelPulls = 0; wheelNote = 'The motor of the wheel does not answer. The wheel steers without the pull too. If it still pulls, unplug it.'; }
+function wheelLost(e) { console.warn('wheel motor: ' + e.message); wheelHid = null; wheelPulls = 0; wheelNote = 'The motor of the wheel does not answer. The wheel steers without the motor too. If it still pushes, unplug it.'; }
+// A grown-up can turn the motor on now: the browser asks again after every start.
+const wheelAsks = () => !!wheel && !wheelHid && !!navigator.hid && wheelSet.motor > 0 && wheelPads().some((p) => wheelIsG29(p));
 // Wanted strength, sent only when it changes. The reports go out in order.
 function wheelPull(want) {
   if (!wheelHid || want === wheelPulls) return; wheelPulls = want;
@@ -126,9 +140,9 @@ function wheelPull(want) {
   for (const c of wheelCommands(want)) wheelSend(to, c).catch((e) => { if (to[0] === wheelHid) { wheelLost(e); wheelStuck = to; } });
 }
 const wheelSend = ([device, { id, size }], c) => { const data = new Uint8Array(size); data.set(c); return device.sendReport(id, data); };
-function wheelFree() { const to = wheelStuck; if (to) wheelSend(to, wheelCommands(0)[0]).then(() => { if (to === wheelStuck) wheelStuck = null; }, () => {}); }
+function wheelFree() { const to = wheelStuck; if (to) Promise.all(wheelCommands(0).map((c) => wheelSend(to, c))).then(() => { if (to === wheelStuck) wheelStuck = null; }, () => {}); }
 // The motor works only under a child who drives.
-const wheelPullWant = () => wheel && body.classList.contains('g') && !body.classList.contains('f') && !paused && !document.hidden && document.hasFocus() ? wheelSet.pull : 0;
+const wheelPullWant = () => wheel && body.classList.contains('g') && !body.classList.contains('f') && !paused && !document.hidden && document.hasFocus() ? wheelSet.motor : 0;
 let wheelBeat = 0;
 const wheelPullFrame = () => { wheelBeat = performance.now(); wheelPull(wheelPullWant()); }; // once a frame
 setInterval(() => { if (performance.now() - wheelBeat > 400) wheelPull(0); wheelFree(); }, 200); // the game stopped drawing: a lost graphics device or an error

@@ -3,13 +3,13 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import * as sim from '../../server/sim.mjs';
 const { CAR_N, C_FIN, C_DEAD, C_PX, C_PY, C_VX, C_VY, IN_BACK, SIM_HZ, RACE_COUNT } = sim;
-const src = ['kids.js', 'seats.js'].map((f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')).join('\n');
+const src = ['kids.js', 'eggs.js', 'seats.js'].map((f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')).join('\n');
 export function kidsLoad(saved = {}) {
   const store = { kids: JSON.stringify({ start: 5, ...saved }) }, env = { ...sim, Math, KEY_ONCE: {}, keyDown: new Map(), store, now: 1e6 };
-  Object.assign(env, { keep: (k, v) => { store[k] = v; }, kept: (k, d) => store[k] ?? d, performance: { now: () => env.now }, keyTable: () => ({ gas: ['ArrowUp'], back: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], brake: ['Space'] }) });
+  Object.assign(env, { keep: (k, v) => { store[k] = v; }, kept: (k, d) => store[k] ?? d, performance: { now: () => env.now }, TAU: Math.PI * 2, buddyPlay() {}, kidsPanes: [], kidsStill: () => true, keyTable: () => ({ gas: ['ArrowUp'], back: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], brake: ['Space'] }) });
   return Object.assign(runInNewContext(`let race = null, me = 0, demo = false, campOn = false; const trackOffsets = { len: 1, wid: 1 };\n${src}
     const kid = kidsChild(0, 0, false);
-    ;({ kidsSet, kidsSave, kidsRace, kidsDrive, kidsRival, kidsRate, kidsRoad, kidsLaps, kidsLevel, kidsOn, kidsFeelOf, kidsTired, kidsChild, seatSpot, kidsFeel: (...v) => kidsFeel(kid, ...v), SEEDS: KIDS_SEEDS, SLIDERS: KIDS_SLIDERS, arrow: () => race.kids ? race.kids[0].arrow : 0, mood: () => kid.mood, says: () => { const v = kid.says; kid.says = ''; return v; }, played: (v) => { kidsPlayed = v; }, race: (r) => { race = r; }, camp: (v) => { campOn = v; }, hand: (v) => { race.kids[0].hand = v; } })`, env), { env, store });
+    ;({ kidsSet, kidsSave, kidsRace, kidsDrive, kidsRival, kidsRate, kidsRoad, kidsLaps, kidsLevel, kidsOn, kidsFeelOf, kidsTired, kidsChild, seatSpot, kidsFeel: (...v) => kidsFeel(kid, ...v), SEEDS: KIDS_SEEDS, SLIDERS: KIDS_SLIDERS, arrow: () => race.kids ? race.kids[0].arrow : 0, mood: () => kid.mood, says: () => { const v = kid.says; kid.says = ''; return v; }, played: (v) => { kidsPlayed = v; }, race: (r) => { race = r; }, camp: (v) => { campOn = v; }, hand: (v) => { race.kids[0].hand = v; }, eggSpots, eggsStep, eggPaint, GIFTS: EGG_GIFTS })`, env), { env, store });
 }
 export const random = (s) => () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 // Each child returns [steering -1..1, keys] for a step.

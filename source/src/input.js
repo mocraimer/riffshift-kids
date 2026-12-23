@@ -109,7 +109,7 @@ function inputKeys(out) {
     if (!up && !dn) { // held arrows drive in place of the pedals
       if (wheel.brake > 0 && wheel.brake >= wheel.gas) { b = b & ~IN_ACCEL | IN_BACK; lb = wheel.brake; } else if (wheel.gas > 0) { b = b & ~IN_BACK | IN_ACCEL; lg = wheel.gas; }
     }
-    if (abs(wheel.x) > abs(s)) { s = -wheel.x; stick = true; }
+    if (abs(wheel.x) > abs(s)) { s = -wheel.x * wheelBite(hypot(race.cars[me * CAR_N + C_VX], race.cars[me * CAR_N + C_VY])); stick = true; }
   }
   if (touchOn) {
     const T = touchKeys(); b |= T.b; if (T.b & IN_BACK) b &= ~IN_ACCEL;

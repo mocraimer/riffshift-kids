@@ -2393,7 +2393,8 @@ const carBody = d => [carMesh, jeepMesh, kiteMesh, crawlerMesh, skimmerMesh, man
 function carParts(d) {
   const body = carBody(d);
   const wheel = [marauderWheelMesh, dirtWheelMesh, airbladeWheelMesh, null, null, manticoraWheel, truckWheel, null, mustangWheel, xCarWheel][d.type];
-  return { body: mPack(body), rearWidth: body.rearWidth || 1, wheel: wheel ? mPack(wheel(d)) : null, guard: body.guard ? body.guard.map(g=>mPack(g)) : null,
+  let roof = 0; for (let i = 0; i < body.v.length; i += MV) if (abs(body.v[i] + 0.1) < 0.3 && abs(body.v[i + 1]) < 0.5) roof = max(roof, body.v[i + 2]);
+  return { body: mPack(body), roof, rearWidth: body.rearWidth || 1, wheel: wheel ? mPack(wheel(d)) : null, guard: body.guard ? body.guard.map(g=>mPack(g)) : null,
     fan: body.fan ? mPack(body.fan) : null, fanAt: body.fanAt || null, rig: body.rig ? mPack(body.rig) : null, link: body.link ? mPack(body.link) : null, belt: body.belt || null };
 }
 // ---- wheel guard about the wheel centre, moves with the hub. s: 1 left wheel, -1 right

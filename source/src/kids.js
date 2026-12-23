@@ -2,7 +2,7 @@
 const KIDS_START = 5; // steering help of every player at the start. Another number here also replaces the saved ones, once
 // name: [start value, lowest, highest]
 const KIDS_SLIDERS = { help: [KIDS_START, 0, 10], help2: [KIDS_START, 0, 10], help3: [KIDS_START, 0, 10], help4: [KIDS_START, 0, 10], speed: [85, 50, 100], laps: [2, 1, 5], rivals: [3, 0, 5], rest: [0, 0, 60] };
-const KIDS_SWITCHES = { on: true, gas: true, items: true, friends: true, rescue: true, roads: true, arrow: true };
+const KIDS_SWITCHES = { on: true, gas: true, items: true, friends: true, rescue: true, roads: true, arrow: true, eggs: true };
 const KIDS_ROAD = { len: -4, wid: 6 }; // short laps, wide roads
 const KIDS_SEEDS = [1007, 2007, 3007]; // circuits of every planet, all of them driven in test/kids-races.test.mjs
 const KIDS_CARE = 4; // the game steers a car that was stuck or fell until it is back in the middle, at most this long, s
@@ -31,12 +31,12 @@ const kidsRate = () => kidsRacing() ? kidsSet.speed / 100 : 1;
 const kidsPilot = [0, 0], kidsGun = [0, 0];
 let kidsHandAt = -1e9; // when a wheel or pad was last used
 // A child in a race. car: its number, hand: a wheel or pad drives, so the arrow keys are the grown-up's.
-// care, stuck, idle, lost: seconds. far: laps. arrow: 1 left, -1 right. says: a mood that waits for its sound.
-const kidsChild = (car, buddy, hand) => ({ car, buddy, hand, care: 0, stuck: 0, far: -1e9, idle: 0, lost: 0, arrow: 0, mood: 'happy', moodTill: 0, saidAt: -1e9, says: '' });
+// care, stuck, idle, lost: seconds. far: laps. arrow: 1 left, -1 right. says: a mood that waits for its sound. eggs: found so far, chicks: on the roof, hop, rainbow: steps (eggs.js)
+const kidsChild = (car, buddy, hand) => ({ car, buddy, hand, care: 0, stuck: 0, far: -1e9, idle: 0, lost: 0, arrow: 0, mood: 'happy', moodTill: 0, saidAt: -1e9, says: '', eggs: 0, chicks: 0, hop: 0, rainbow: 0 });
 // kids: the children of the race, their cars come first
 function kidsRace(r, kids) {
   if (!kidsOn()) return;
-  r.kids = kids;
+  r.kids = kids; if (kidsSet.eggs) r.eggs = eggSpots(r.track);
   r.onFall = (i) => { const k = kids[i]; if (k) { k.care = KIDS_CARE; kidsFeel(k, 'oops', performance.now()); } };
   if (!kidsSet.friends) return;
   for (let i = 0; i < r.n; i++) r.life[i] = r.cars[i * CAR_N + C_LIFE] = 1e9; // more than any race can take

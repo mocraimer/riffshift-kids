@@ -40,9 +40,10 @@ const BUDDIES = [
 ];
 const buddyFace = (k, mood = 'happy') => { const b = BUDDIES[k]; return `<svg class="bud ${mood}" viewBox="-4 -4 128 124" role="img" aria-label="${b.name}">${b.draw(mood)}${mood !== 'sleep' && b.shine ? buddyShine : ''}</svg>`; };
 // The own sound of a driver. A gift lifts it, a bump lowers it and turns it round.
-function buddySay(k, mood = 'happy') {
+const buddySay = (k, mood) => buddyPlay(BUDDIES[k].voice, mood);
+function buddyPlay(v, mood = 'happy') {
   if (!optSound) return; audioStart(); if (!AC) return;
-  const v = BUDDIES[k].voice, up = { wow: 1.2, oops: 0.75, yay: 1.12 }[mood] || 1, t0 = AC.currentTime + 0.01;
+  const up = { wow: 1.2, oops: 0.75, yay: 1.12 }[mood] || 1, t0 = AC.currentTime + 0.01;
   const low = AC.createBiquadFilter(), all = AC.createGain(); low.type = 'lowpass'; low.frequency.value = v.low * up; low.connect(all); all.connect(aFxB); all.gain.value = v.wave === 'sine' || v.wave === 'triangle' ? 0.34 : 0.2;
   for (const [at, from, to, len] of v.notes) {
     const o = AC.createOscillator(), g = AC.createGain(), t = t0 + at, [a, b] = mood === 'oops' ? [max(from, to), min(from, to)] : [from, to];

@@ -14,7 +14,7 @@ const KIDS_CONTROL = {
 const kidsControlPic = (cls, by = 'wheel') => `<svg class="how ${cls}" viewBox="0 0 150 110" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden=true>${KIDS_CONTROL[by.replace(/\d/, '')]}${cls === 'cut' ? '<path d="M24 98L126 12" stroke="#18141e" stroke-width="22"/><path d="M24 98L126 12" stroke="#ff5a4d" stroke-width="12"/>' : ''}</svg>`;
 const kidsIcon = (k) => `<svg class=pic viewBox="0 0 120 120" fill="currentColor" aria-hidden=true>${KIDS_ICON[k]}</svg>`;
 const kidsCard = (act, inner, label, cls = '', style = '') => `<button class="kid ${cls}"${act ? ` data-a="${act}"` : ''} aria-label="${label}"${style ? ` style="${style}"` : ''}>${inner}</button>`;
-const kidsGrownBtn = '<button class=grown data-a="kids:grown">Grown-ups <span class=kc>G</span></button>';
+const kidsGrownBtn = '<button class=grown data-a="kids:grown">Grown-ups <span class=kc>G</span></button>', kidsMotorBtn = '<button class="grown motor" data-a="kids:motor">Turn the wheel\'s motor on</button>';
 let kidsStep = 0, kidsBusy = false, kidsWheel = false, kidsGone = null; // kidsWheel: a wheel drives this race, kidsGone: the unplugged control and its player
 const kidsBuddy = () => kidsSet.buddy % BUDDIES.length;
 const kidsHome = (other) => !kidsSet.on ? other : kidsTired() ? 'kidsrest' : 'kids';
@@ -31,11 +31,11 @@ const KIDS_CARDS = { // v: the choice, pic, name, ground: the colour behind it
 };
 const kidsRow = (step) => { const now = { buddy: kidsBuddy(), place: optPlanet, car: optCar, colour: optPaint }[step]; return KIDS_CARDS[step]().map((c) => kidsCard(`kids:${step}:${c.v}`, c.pic, c.name, c.v === now ? 'a' : '', c.ground ? '--ground:' + c.ground : '')).join(''); };
 function kidsDraw(s) {
-  if (s === 'kidspause') return kidsGrownBtn + (kidsGone ? `<div class=gone><div class=who>${kidsGone.seat === undefined ? '' : seatFace(kidsGone.seat, 'oops')}${kidsControlPic('cut', kidsGone.by)}</div><div class=h>${kidsGone.by === 'wheel' ? 'The wheel' : 'A gamepad'} is unplugged</div></div>` : '') + `<div class="kidrow big">${kidsCard('resume', kidsIcon('play'), 'Drive on', 'a go')}${kidsCard('kids:home', kidsIcon('pictures'), 'Pictures')}</div>`;
+  if (s === 'kidspause') return kidsGrownBtn + kidsMotorBtn + (kidsGone ? `<div class=gone><div class=who>${kidsGone.seat === undefined ? '' : seatFace(kidsGone.seat, 'oops')}${kidsControlPic('cut', kidsGone.by)}</div><div class=h>${kidsGone.by === 'wheel' ? 'The wheel' : 'A gamepad'} is unplugged</div></div>` : '') + `<div class="kidrow big">${kidsCard('resume', kidsIcon('play'), 'Drive on', 'a go')}${kidsCard('kids:home', kidsIcon('pictures'), 'Pictures')}</div>`;
   if (s === 'kidsrest') return '<button class=grown data-a="kids:rested">Play on <span class=kc>G</span></button>' + `<div class=rest>${buddyFace(kidsBuddy(), 'sleep')}<div class=h>Time for a break</div></div>`;
-  if (seatPanes()) { $('cb').style.opacity = orbOff = 0; return `<div class="more over">${kidsGrownBtn}${seats.length < SEATS_MAX ? '<span>One more: press a button on another wheel or gamepad, or <span class=kc>K</span> for the keyboard</span>' : ''}<span><span class=kc>Esc</span> One player</span></div>`; }
+  if (seatPanes()) { $('cb').style.opacity = orbOff = 0; return `<div class="more over">${kidsGrownBtn}${kidsMotorBtn}${seats.length < SEATS_MAX ? '<span>One more: press a button on another wheel or gamepad, or <span class=kc>K</span> for the keyboard</span>' : ''}<span><span class=kc>Esc</span> One player</span></div>`; }
   const [step, ask] = KIDS_STEPS[kidsStep]; $('cb').style.opacity = kidsStep < 2 ? 0.85 : 0.1; orbOff = 0;
-  return kidsGrownBtn + `<div class=kidtop>${kidsStep ? '<button class="grown bk" data-a="kids:back" aria-label="Back">&lsaquo;</button>' : ''}${kidsTrail()}<div class=h>${ask}</div>${kidsControlPic('')}</div><div class="kidrow ${step}${seats.length ? ' mine" style="--mine:' + cPaint(race.paint[0]) : ''}">${kidsRow(step)}</div>${kidsStep || seats.length ? '' : '<div class=more><span>Two to four players: each presses a button on their own wheel or gamepad, or <span class=kc>K</span> for the keyboard</span></div>'}`;
+  return kidsGrownBtn + kidsMotorBtn + `<div class=kidtop>${kidsStep ? '<button class="grown bk" data-a="kids:back" aria-label="Back">&lsaquo;</button>' : ''}${kidsTrail()}<div class=h>${ask}</div>${kidsControlPic('')}</div><div class="kidrow ${step}${seats.length ? ' mine" style="--mine:' + cPaint(race.paint[0]) : ''}">${kidsRow(step)}</div>${kidsStep || seats.length ? '' : '<div class=more><span>Two to four players: each presses a button on their own wheel or gamepad, or <span class=kc>K</span> for the keyboard</span></div>'}`;
 }
 // A new row marks its chosen picture. The short rest keeps one long press from picking twice.
 function kidsGo(step) { kidsStep = step; navName = ''; navMark(null); campDraw(); navQuiet = max(navQuiet, performance.now() + 350); }
@@ -89,18 +89,18 @@ function kidsParty() {
 }
 function kidsRain(p, dt) {
   const c = p.cv.getContext('2d'), h = p.cv.height; c.clearRect(0, 0, p.cv.width, h);
-  for (const b of p.bits) { b.y += b.v * dt; b.a += b.w * dt; c.save(); c.translate(b.x + sin(b.a) * b.s * 2, b.y); c.rotate(b.a); c.scale(1, 0.35 + 0.65 * abs(cos(b.a * 1.3))); c.fillStyle = b.c; c.fillRect(-b.s, -b.s * 0.6, 2 * b.s, 1.2 * b.s); c.restore(); }
-  p.bits = kidsStill() ? [] : p.bits.filter((b) => b.y < h + 40);
+  for (const b of p.bits) { b.y += b.v * dt; b.a += b.w * dt; c.save(); c.translate(b.x + sin(b.a) * b.s * 2, b.y); c.rotate(b.a); if (b.k) { c.rotate(0.25 * sin(b.a) - b.a); eggBit(c, b); c.restore(); continue; } c.scale(1, 0.35 + 0.65 * abs(cos(b.a * 1.3))); c.fillStyle = b.c; c.fillRect(-b.s, -b.s * 0.6, 2 * b.s, 1.2 * b.s); c.restore(); }
+  p.bits = kidsStill() ? [] : p.bits.filter((b) => b.v < 0 ? b.y > -4 * b.s : b.y < h + 40);
 }
 function kidsPaneRace(p, k, t, dt) {
-  const lap = clamp(race.cars[k.car * CAR_N + C_LAPS], 1, race.laps), key = [k.buddy, k.mood, lap, race.laps, k.done].join();
+  const lap = clamp(race.cars[k.car * CAR_N + C_LAPS], 1, race.laps), key = [k.buddy, k.mood, lap, race.laps, k.done, k.eggs].join();
   if (k.mood !== 'happy' && t > k.moodTill) k.mood = 'happy';
   if (k.says) { buddySay(k.buddy, k.says); k.says = ''; }
   if (key !== p.key) {
-    p.key = key; p.pick.innerHTML = ''; p.box.className = 'pane' + (k.done ? ' yay' : ''); if (!k.done) p.bits = [];
-    p.me.innerHTML = buddyFace(k.buddy, k.mood) + (k.done ? '<div class=h>You did it!</div>' : '<div>' + Array.from({ length: race.laps > 1 ? race.laps : 0 }, (_, i) => `<i class="${i < lap - 1 ? 'on' : i === lap - 1 ? 'now' : ''}"></i>`).join('') + '</div>');
+    p.key = key; p.pick.innerHTML = ''; if (!k.done && p.box.classList.contains('yay')) p.bits = []; p.box.className = 'pane' + (k.done ? ' yay' : '');
+    p.me.innerHTML = buddyFace(k.buddy, k.mood) + (k.done ? '<div class=h>You did it!</div>' : '<div>' + Array.from({ length: race.laps > 1 ? race.laps : 0 }, (_, i) => `<i class="${i < lap - 1 ? 'on' : i === lap - 1 ? 'now' : ''}"></i>`).join('') + '</div>') + eggRow(k.eggs);
   }
-  p.ar.setAttribute('class', 'ar' + (k.arrow && !paused && !k.done ? k.arrow > 0 ? ' l' : ' r' : ''));
+  p.box.classList.toggle('gift', p.bits.length > 0); p.ar.setAttribute('class', 'ar' + (k.arrow && !paused && !k.done ? k.arrow > 0 ? ' l' : ' r' : ''));
   p.box.classList.toggle('helped', race.kids.length > 1 && seatHelps(k.car) && !k.done && (t - seatHelpedAt < 2000 || Object.keys(NAV_KEYS).some((c) => keyDown.has(c))));
   if (p.bits.length) kidsRain(p, min(dt, 0.05));
 }
@@ -117,7 +117,7 @@ $('kv').addEventListener('click', (e) => { // a grown-up with the mouse
 // Once a frame, in every state of the game.
 function kidsFrame(dt) {
   const t = performance.now(), menu = body.classList.contains('k'), party = body.classList.contains('f'), racing = kidsRacing(), root = document.documentElement.classList, panes = seatPanes();
-  wheelPullFrame(); if (!!wheel !== root.contains('wheel')) root.toggle('wheel', !!wheel);
+  wheelPullFrame(); if (!!wheel !== root.contains('wheel')) root.toggle('wheel', !!wheel); if (wheelAsks() !== root.contains('askmotor')) root.toggle('askmotor', wheelAsks());
   if (menu && campScr === 'opt' && optTab === 'kids') kidsTabFrame(); else wheelAskStop();
   if (racing !== root.contains('kids')) root.toggle('kids', racing);
   const shown = 'v' + ((racing && !menu) || panes ? viewCount() : 0); if ($('kv').className !== shown) { $('kv').className = shown; for (const p of kidsPanes) p.key = ''; }
@@ -153,13 +153,13 @@ KEY_ONCE.KeyG = () => {
 };
 
 // ---- the grown-ups' tab
-const KIDS_WORDS = { gas: 'Auto gas', items: 'Auto boost, fire', friends: 'Friendly weapons', rescue: 'Back on the road', roads: 'Short, wide roads', arrow: 'Steering arrow' };
+const KIDS_WORDS = { gas: 'Auto gas', items: 'Auto boost, fire', friends: 'Friendly weapons', rescue: 'Back on the road', roads: 'Short, wide roads', arrow: 'Steering arrow', eggs: 'Easter eggs' };
 const wheelTurn = (v) => { const p = wheelPads().find(wheelMap); return p && wheelIsG29(p) ? v + '&deg;' : round(v / WHEEL_WAY * 100) + '%'; };
 const kidsLevelText = (v) => !v ? 'Off' : v === 10 ? 'All' : v;
 const KIDS_ROWS_SET = {
   help: ['Steering help', kidsLevelText], help2: ['Help, player 2', kidsLevelText], help3: ['Help, player 3', kidsLevelText], help4: ['Help, player 4', kidsLevelText], speed: ['Game speed', (v) => v + '%'], laps: ['Laps', String], rivals: ['Other cars', (v) => v || 'None'], rest: ['Break after', (v) => v ? v + ' min' : 'Never']
 };
-const WHEEL_ROWS_SET = { turn: ['Turn for full steering', wheelTurn, WHEEL_TURN], soft: ['Calm middle', (v) => v || 'Off', WHEEL_SOFT], pull: ['Pull to the middle', (v) => v || 'Off', WHEEL_PULL] };
+const WHEEL_ROWS_SET = { angle: ['Full steering at', wheelTurn], bite: ['Sharp turns at speed', String], calm: ['Calm middle', (v) => v || 'Off'], motor: ['Motor strength', (v) => v || 'Off'] };
 const kidsSlide = (id, kind, k, title, v, lo, hi, text, face = '') => `<label><span>${face}${title}</span><input type=range id=${id} aria-label="${title}" min=${lo} max=${hi} step=1 value=${v} data-${kind}="${k}"><output>${text(v)}</output></label>`;
 const kidsHead = (t, btns) => `<div class=r style="align-items:center;gap:6px;min-height:36px"><div class=k style="margin-right:auto">${t}</div>${btns}</div>`;
 const KIDS_SMALL = 'font-size:20px;min-height:36px;padding:6px 14px 2px';
@@ -175,8 +175,8 @@ function wheelPanel() {
   const list = wheelPads(), p = list.find(wheelMap) || list[0], known = p && wheelMap(p), small = (a, t, cls, off) => cBtn(a, t, cls, off, KIDS_SMALL);
   const note = !p ? 'Plug the wheel in, then press one of its buttons.' : !known ? 'This wheel needs its setup first.' : wheelNote;
   return kidsHead(!p ? 'Wheel: none yet' : known && wheelIsG29(p) ? 'Logitech G29' : 'Wheel', small('kids:setup', 'Set up', known || !p ? '' : 'a', !p) + (Object.keys(wheelMaps).length ? small('kids:standard', 'Standard layout') : '')) + wheelBars + (note ? `<div class=c>${note}</div>` : '') +
-    Object.entries(WHEEL_ROWS_SET).map(([k, [t, text, [lo, hi]]]) => kidsSlide('ws-' + k, 'wheel', k, t, wheelSet[k], lo, hi, text)).join('') +
-    `<div class=r style="align-items:center;gap:10px">${small('kids:pull', wheelHid ? 'The pull is ready' : 'Turn the pull on', wheelHid ? '' : wheelSet.pull ? 'a' : '', !!wheelHid)}<span class=d>${wheelHid ? 'It works only while a race runs.' : 'The browser asks once which wheel it may move.'}</span></div>` +
+    Object.entries(WHEEL_ROWS_SET).map(([k, [t, text]]) => kidsSlide('ws-' + k, 'wheel', k, t, wheelSet[k], WHEEL_SLIDERS[k][1], WHEEL_SLIDERS[k][2], text)).join('') +
+    `<div class=r style="align-items:center;gap:10px">${small('kids:motor', wheelHid ? 'The motor is ready' : 'Turn the motor on', wheelHid ? '' : wheelSet.motor ? 'a' : '', !!wheelHid)}${small('kids:wheelstart', 'Start values')}</div><div class=d>In a race the motor holds the middle and stops the wheel at full steering. The browser asks for it after every start.</div>` +
     '<div class=d>Right paddle: gas. Left paddle: brake. The pedals work too. Cross: fire. Circle: mine. Square: boost. Triangle: the sound of the driver. Options: pause. In the picture menus turn the wheel and press the right paddle.</div>' +
     '<div class=d style="margin-top:auto">Based on RIFFSHIFT by alexz006, github.com/alexz006/riffshift. Source code of this changed version: github.com/mocraimer/riffshift-kids</div>';
 }
@@ -200,7 +200,8 @@ async function kidsTabAct(v, w) {
   else if (v === 'setup') { if (!wheelAskStart()) wheelNote = 'No wheel was found.'; }
   else if (v === 'stop') wheelAskStop();
   else if (v === 'standard') wheelStandard();
-  else if (v === 'pull') { if (!wheelSet.pull) wheelSave('pull', WHEEL_PULL_START); await wheelAllow(); }
+  else if (v === 'motor') { if (!wheelSet.motor) wheelSave('motor', WHEEL_SLIDERS.motor[0]); await wheelAllow(); }
+  else if (v === 'wheelstart') for (const k in WHEEL_SLIDERS) wheelSave(k, WHEEL_SLIDERS[k][0]);
   else return;
   if (campScr === 'opt') campDraw();
 }

@@ -470,7 +470,7 @@ select option { color: #1a0f0c; }
 #cg button.grown.bk { font-size:64px; line-height:.5; min-width:64px; min-height:52px; padding:0 0 12px } .how { display:none; width:104px; flex:none } .wheel .how, .how.cut { display:block } .how .lit { animation:how 1s ease-in-out infinite alternate } @keyframes how { from { opacity:.25 } }
 #cg .gone { display:flex; flex-direction:column; align-items:center; gap:10px; position:absolute; left:50%; top:40px; transform:translateX(-50%) } #cg .gone .how { width:150px } #cg .gone .h { font-size:34px } #cg .gone .lit { animation:none; stroke:#6b75ad }
 #cg .trail i { width:16px; height:16px; border-radius:50%; background:#ffffff4d } #cg .trail i.now { background:var(--gold); box-shadow:0 0 0 5px #ffcb3947 }
-#cg > .grown { position:absolute; right:40px; top:30px; z-index:2 } #cg button.grown .kc { font:600 15px/1.2 Rubik,sans-serif; min-width:20px; padding:2px 5px; margin-left:6px; color:#fff; vertical-align:2px } #cg button.grown { font-size:21px; min-height:34px; padding:6px 14px 2px; opacity:.8 }
+#cg > .grown { position:absolute; right:40px; top:30px; z-index:2 } #cg button.grown .kc { font:600 15px/1.2 Rubik,sans-serif; min-width:20px; padding:2px 5px; margin-left:6px; color:#fff; vertical-align:2px } #cg button.motor { display:none } .askmotor #cg button.motor { display:block; background:#ffd23f; color:#18141e; opacity:1 } #cg > .grown.motor { right:260px } #cg button.grown { font-size:21px; min-height:34px; padding:6px 14px 2px; opacity:.8 }
 #cg .rest { margin:auto; text-align:center } #cg .rest .bud { width:330px; height:330px; margin:0 auto } #cg .rest .h { font-size:60px }
 .kids :is(#hl,#ht,#ha,#hn,#hw,#hs,#hp), .kids #f > :not(#kp) { display:none!important }
 #kp { display:none }
@@ -481,6 +481,7 @@ select option { color: #1a0f0c; }
 #kv:not(.v1) .pane:after { content:""; position:absolute; inset:0; box-shadow:inset 0 0 0 .22rem #0b0d23, inset 0 0 0 .6rem var(--mine), inset 0 0 0 .7rem #ffffff80 }
 #kv.v3:after { content:""; position:absolute; left:50%; top:50%; right:0; bottom:0; background:#15183a } #kv:is(.v2,.v4) ~ #h #hm { display:none } #kv.v3 ~ #h #hm { left:75%; top:75%; bottom:auto; width:46vh; height:46vh; transform:translate(-50%,-50%) } #kv[data-end] ~ #h #hm { display:none } #kv:is(.v3,.v4) ~ #h #hc { top:50% }
 #kv .me { position:absolute; left:1.6em; top:1.4em; width:10.5em } #kv .me .bud { height:10.5em } #kv .me > div { display:flex; flex-wrap:wrap; justify-content:center; gap:.7em; margin-top:.8em }
+#kv .me .eggs { gap:.25em; margin-top:.6em } #kv .eggs svg { width:1.9em; height:2.5em } #kv .yay .me .eggs { position:absolute; left:50%; top:3em; margin:0 0 0 12em; width:15em; gap:.4em; justify-content:flex-start } #kv .yay .eggs svg { width:3.2em; height:4.2em }
 #kv i { width:2.7em; height:2.7em; border-radius:50%; background:#18141ecc; box-shadow:0 0 0 .2em #18141e } #kv i.on { background:#ffd23f } #kv i.now { background:linear-gradient(90deg,#ffd23f 50%,#18141ecc 50%) }
 .bud.wow { animation:budJump .5s ease-out 2 } .bud.oops { animation:budShake .45s linear } .bud.yay { animation:budJump .6s ease-out 5 }
 @keyframes budJump { 40% { transform:translateY(-13%) scale(1.07) } 75% { transform:translateY(0) scale(1.06,.94) } }
@@ -488,7 +489,7 @@ select option { color: #1a0f0c; }
 #kv .ar { position:absolute; left:50%; top:22%; width:17em; margin-left:-8.5em; opacity:0; transition:opacity .2s; overflow:visible; fill:none; stroke:#ffd23f; stroke-width:20; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 .3em #18141e) drop-shadow(0 .3em .1em #18141e) } #kv .ar:is(.l,.r) { opacity:.95 } #kv .ar.r { transform:scaleX(-1) }
 #kv .ar:is(.l,.r) path { animation:kaGo .7s ease-in-out infinite alternate } @keyframes kaGo { to { transform:translateX(-12px) } }
 #kv .hand { display:none; position:absolute; left:50%; bottom:1.6em; transform:translateX(-50%); padding:.35em .9em .15em; background:#18141ed9; color:#ffd23f; font:600 2.4em/1.1 Teko,Impact,sans-serif } #kv .helped .hand { display:block }
-#kv canvas, #kv .pick:not(.pane) { position:absolute; inset:0; width:100%; height:100%; display:none } #kv .yay canvas { display:block }
+#kv canvas, #kv .pick:not(.pane) { position:absolute; inset:0; width:100%; height:100%; display:none } #kv :is(.yay,.gift) canvas { display:block }
 #kv .yay .me { left:0; top:50%; width:100%; transform:translateY(-62%); display:grid; justify-items:center } #kv .yay .me .bud { width:17em; height:17em } #kv .me .h { font:600 8em/1 Teko,Impact,sans-serif; text-transform:uppercase; color:#ffd23f; -webkit-text-stroke:.11em #18141e; paint-order:stroke fill; margin-top:.1em; white-space:nowrap }
 #kv.v1 .yay .me { transform:translateY(-82%) } #kv.v1 .yay .me .bud { width:21em; height:21em }
 .kids.kids #f { inset:0 } .kids #kp { display:block; position:absolute; left:50%; bottom:6%; transform:translateX(-50%) scale(var(--stage-scale)); transform-origin:50% 100% }

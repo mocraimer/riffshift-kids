@@ -14,6 +14,7 @@ This is a fork by a parent. It is not the official game, and alexz006 did not ma
 - **Two to four children on one screen.** Each child has a view, a control and a steering help of their own: refer to *Two to four children*.
 - **A party for each child at the finish.** The game does not show who was last.
 - **Made for the Logitech G29.** You can set up other wheels in the game.
+- **Easter eggs on the road.** Drive through one and something happens: a chick hatches and rides on the roof, the car turns rainbow, or balloons, butterflies and confetti fly past.
 - **You can help.** While the child has the wheel or a gamepad, hold an arrow key to drive for them.
 
 ## Start it on Windows
@@ -54,7 +55,9 @@ Connect the wheel before or during the game. Then press one of its buttons, beca
 
 If the pedals are wrong, or you have a different wheel, press **G** and click **Set up**. The game asks you to press each pedal and to turn the wheel.
 
-**Pull to the middle** makes a G29 pull back gently. Other wheels do not have it. It is off at the start. Click **Turn the pull on**, and the browser asks which wheel it can use. The wheel pulls only during a race.
+The car steers fully when the wheel is turned 45 degrees to the left or right. At speed, a full turn steers less, so the car follows the bend and does not spin.
+
+**The motor of a G29** holds the wheel in the middle and stops it at full steering, so a child feels where the end is. Click the yellow button **Turn the wheel's motor on** in the picture menu. The browser asks which wheel it can use. You must do this again after every start of the browser. The motor works only during a race. Other wheels do not have it.
 
 ## Two to four children
 
@@ -86,7 +89,10 @@ Press **G** on the keyboard, in the pictures or in a race. This screen shows all
 - The child hits the edge of the road often: move **Steering help** up.
 - The child wants to do more: move **Steering help** down, then turn **Auto gas** off.
 - The game is too fast: move **Game speed** down.
-- The child turns the wheel too far or not far enough: change **Turn for full steering**. It starts at 70 degrees to the left or right. If the child turns further, the car does not steer more.
+- The child turns the wheel too far or not far enough: change **Full steering at**. It starts at 45 degrees.
+- The car slides, or does not get round the bends: change **Sharp turns at speed**. Lower slides less, higher turns more.
+- The car swerves at small movements: raise **Calm middle**.
+- The motor is too strong or too weak: change **Motor strength**. **Start values** puts all four back.
 - You want play to end after some minutes: set **Break after**. The child can finish the race. Then the driver sleeps until you press **G**.
 
 To play the original game with the campaign and multiplayer, click **Off: the original game**. The wheel works there too.
@@ -96,7 +102,7 @@ To play the original game with the campaign and multiplayer, click **Off: the or
 - The automatic tests drive with a simulated G29. The positions that it sends were read from a real one.
 - The degrees are right when the operating range in Logitech G HUB is 900, its standard value.
 - The order of the pedals comes from descriptions of the G29. **Set up** corrects it.
-- The pull was never tried on a real wheel. The programs of Logitech can change how it feels.
+- The motor was never tried on a real wheel. If the wheel does something strange, set **Motor strength** to Off or unplug the wheel. The programs of Logitech can change how it feels.
 - Split screen was tested with simulated wheels, gamepads and keys. Nobody played it with real gamepads yet.
 
 The tests drive 90 races with one simulated child who does not steer, steers at random, holds the wheel to one side or brakes at the wrong time. With the settings of a new player, all of them finish. In 18 more races four children drive together: one does not steer, one steers at random, one holds the wheel left and one holds it right. All of them finish too.

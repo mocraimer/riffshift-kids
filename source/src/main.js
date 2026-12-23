@@ -73,10 +73,19 @@ function carSit(tr, cars, i, lift, snap, dt, d) {
   }
 }
 const CAM_TILT = atan2(52, 42 * sqrt(2));
+// Kids mode: is a road overhead between the camera and just ahead of the car? The camera ducks under it, it would fly through the bridge.
+function camUnder(tr, x, y, z, vx, vy) {
+  for (const c of tr.cross) if (c.kind === 1 && tr.pz[c.up] > z + 2) for (let k = -12; k <= 12; k++) {
+    const i = (c.up + k + tr.n) % tr.n, dx = x + vx - cam.ex, dy = y + vy - cam.ey, t = clamp(((tr.px[i] - cam.ex) * dx + (tr.py[i] - cam.ey) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    if (hypot(cam.ex + dx * t - tr.px[i], cam.ey + dy * t - tr.py[i]) < tr.w[i] + 3) return true;
+  }
+  return false;
+}
+const CAM_DUCK = 3.2; // m over the car
 function camFrame(dt, cars, me) {
   const o = me * CAR_N, x = cars[o + C_PX], y = cars[o + C_PY], z = cars[o + C_PZ], qx = cars[o + C_QX], qy = cars[o + C_QY], qz = cars[o + C_QZ], qw = cars[o + C_QW];
   const fx = 1 - 2 * (qy * qy + qz * qz), fy = 2 * (qx * qy + qw * qz), yaw = atan2(fy, fx), vx = cars[o + C_VX], vy = cars[o + C_VY];
-  const k = (r) => camSnap ? 1 : 1 - exp(-dt * r);
+  const k = (r) => camSnap ? 1 : 1 - exp(-dt * r), up = (h) => kidsRacing() && h > CAM_DUCK && camUnder(race.track, x, y, z, vx * 0.7, vy * 0.7) ? CAM_DUCK : h; // up: the camera's height
   // the point over the bonnet, its height led by the climb rate
   const fz = 2 * (qx * qz - qw * qy), hood = () => { const d = race.desc[me], a = 0.55 * d.hx, h = d.z0 + 0.8 * (d.z1 - d.z0) + 0.1; return [x + fx * a + 2 * (qx * qz + qw * qy) * h, y + fy * a + 2 * (qy * qz - qw * qx) * h, z + fz * a + (1 - 2 * (qx * qx + qy * qy)) * h + cars[o + C_VZ] / 6]; };
   if (demo) { const m = demoFix !== null ? demoFix : -1; if (m !== demoCam) { demoCam = m; camSnap = true; } }
@@ -119,13 +128,13 @@ function camFrame(dt, cars, me) {
     // in the options the view stands where it trails at speed
     const far = camSet.drone / 100, run = see >= 0 ? max(sp, 45) : sp, back = (9.5 + run * 0.06 + (see >= 0 ? run / 5 : 0)) * far, cx = cos(camYaw), cy = sin(camYaw), at = far ? null : hood(), lead = at ? 1 / 9 : 0;
     if (at) { cam.ex = at[0]; cam.ey = at[1]; cam.ez += (at[2] - cam.ez) * k(6); }
-    else { const rate = k(5 / far); cam.ex += (x - cx * back - cam.ex) * rate; cam.ey += (y - cy * back - cam.ey) * rate; cam.ez += (z + (5.2 + run * 0.025) * camSet.droneH / 100 - cam.ez) * k(3); }
+    else { const rate = k(5 / far); cam.ex += (x - cx * back - cam.ex) * rate; cam.ey += (y - cy * back - cam.ey) * rate; cam.ez += (z + up((5.2 + run * 0.025) * camSet.droneH / 100) - cam.ez) * k(3); }
     cam.tx += (x + cx * 7 + vx * lead - cam.tx) * k(9); cam.ty += (y + cy * 7 + vy * lead - cam.ty) * k(9); cam.tz += (z + 0.6 + (at ? fz * 7 : 0) - cam.tz) * k(6); cam.fov = 0.82 + min(run, 60) * 0.002;
   } else {
     let d = yaw - camYaw; d = atan2(sin(d), cos(d)); if (!(cars[o + C_CLUTCH] > 0) || camSnap) camYaw += d * k(5.5); // hold heading while the car slides
     const sp = hypot(vx, vy), back = (7.6 + sp * 0.045) * camSet.back / 100, cx = cos(camYaw), cy = sin(camYaw), at = back ? null : hood();
     if (at) { cam.ex = at[0]; cam.ey = at[1]; cam.ez += (at[2] - cam.ez) * k(6); }
-    else { cam.ex = x - cx * back; cam.ey = y - cy * back; cam.ez += (z + 3.0 * camSet.backH / 100 - cam.ez) * k(6); }
+    else { cam.ex = x - cx * back; cam.ey = y - cy * back; cam.ez += (z + up(3.0 * camSet.backH / 100) - cam.ez) * k(6); }
     cam.tx = x + cx * 5; cam.ty = y + cy * 5; cam.tz += (z + 1.0 + (at ? fz * 5 : 0) - cam.tz) * k(8); cam.fov = 0.95 + min(sp, 60) * 0.004;
   }
   camSnap = false;
@@ -271,7 +280,7 @@ function gameFrame(dt) {
     race.brakes[0] = (keysOut[0] & (IN_BRAKE | IN_BACK)) && race.cars[C_GEAR] !== 0 ? 1 : 0;
     voiceRace?.tick(prevCars);
     if (replayRec) replayTick(prevCars);
-    if (!demo) raceEvents(race, prevCars, -1, stepEvent);
+    if (!demo) { raceEvents(race, prevCars, -1, stepEvent); eggsStep(); }
     }
     simAcc -= SIM_DT; steps++;
     const C = race.cars, mo = me * CAR_N;

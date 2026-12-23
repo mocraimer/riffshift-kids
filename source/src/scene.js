@@ -237,7 +237,7 @@ function* sceneParts(tr) {
 }
 function sceneTrack(tr) { for (const _ of sceneParts(tr)); }
 const PAINTS = [[0.75, 0.05, 0.03], [0.03, 0.16, 0.75], [0.10, 0.50, 0.05], [0.85, 0.58, 0.03], [0.9, 0.3, 0.03], [0.78, 0.05, 0.42], [0.6, 0.6, 0.6], [0.035, 0.035, 0.04]];
-const paintOf = (race, i) => PAINTS[(race.paint ? race.paint[i] : i) % PAINTS.length];
+const paintOf = (race, i) => eggPaint(race, i) || PAINTS[(race.paint ? race.paint[i] : i) % PAINTS.length];
 
 // ---- one frame. cam: { ex, ey, ez, tx, ty, tz, fov }, cars: race array, lamps: start light state
 const WHEEL_TOP = -0.08; // max wheel height past its travel
@@ -677,6 +677,7 @@ function sceneDraw(cam, race, cars, lamps, time) {
       }
     }
     iItem[8] = k; }
+  const eggs = []; k = eggsDraw(k, race, cars, time, eggs);
   // solid shots: rockets, blue balls
   const iShot = [k, k, k];
   for (let kind = 1; kind <= 2; kind++) { const S = race.shots; for (let m = 0; m < SHOT_MAX; m++) { const q = m * SHOT_N; if (!(S[q + S_T] > 0) || S[q + S_KIND] !== kind) continue;
@@ -794,6 +795,7 @@ function sceneDraw(cam, race, cars, lamps, time) {
     if (nMine2) { p.setVertexBuffer(0, gMine2.vb); p.setIndexBuffer(gMine2.ib, 'uint32'); p.drawIndexed(gMine2.n, nMine2, 0, 0, iMine2); }
     if (nMine3) { p.setVertexBuffer(0, gMine3.vb); p.setIndexBuffer(gMine3.ib, 'uint32'); p.drawIndexed(gMine3.n, nMine3, 0, 0, iMine3); }
     { const pl = clamp(race.track.planet | 0, 0, PLANETS.length - 1); for (let q = 0; q < 8; q++) if (iItem[q + 1] > iItem[q]) part(q === 0 ? gOil[pl] : q === 5 ? gSlow[pl] : gItem[q], iItem[q + 1] - iItem[q], iItem[q]); }
+    for (const [g, first, count] of eggs) if (count) part(g, count, first);
   };
   const drawPlain = (p, g) => { p.setVertexBuffer(0, g.vb); p.setIndexBuffer(g.ib, 'uint32'); p.drawIndexed(g.n); };
   if (SH_N && !cam.shotsOnly) {
