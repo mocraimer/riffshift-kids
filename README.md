@@ -102,7 +102,7 @@ To play the original game with the campaign and multiplayer, click **Off: the or
 - The automatic tests drive with a simulated G29. The positions that it sends were read from a real one.
 - The degrees are right when the operating range in Logitech G HUB is 900, its standard value.
 - The order of the pedals comes from descriptions of the G29. **Set up** corrects it.
-- The motor was never tried on a real wheel. If the wheel does something strange, set **Motor strength** to Off or unplug the wheel. The programs of Logitech can change how it feels.
+- No automatic test uses the motor of a real wheel. If the wheel does something strange, set **Motor strength** to Off or unplug the wheel. The programs of Logitech can change how it feels.
 - Split screen was tested with simulated wheels, gamepads and keys. Nobody played it with real gamepads yet.
 
 The tests drive 90 races with one simulated child who does not steer, steers at random, holds the wheel to one side or brakes at the wrong time. With the settings of a new player, all of them finish. In 18 more races four children drive together: one does not steer, one steers at random, one holds the wheel left and one holds it right. All of them finish too.

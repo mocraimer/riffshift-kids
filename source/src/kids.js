@@ -107,12 +107,13 @@ function kidsNeeds(k, moves, speed) {
   if (k.stuck < 2.5 && k.idle < 5) return false;
   k.stuck = k.idle = 0; return true;
 }
-// The arrow shows only when the road turns and the child clearly does not, for a moment, then it rests.
+// The arrow is a rare hint: only when the road turns and the child clearly does not for a second. It shows for a moment, and then it always rests.
+const KIDS_HINT = 1, KIDS_HINT_REST = 20; // s
 function kidsPoint(k, want, child, grown) {
   const lost = kidsSet.arrow && !grown && k.care <= 0 && kidsHelp(k) < 9 && abs(want) > 0.7 && child * sign(want) < 0.1;
-  k.lost = lost ? k.lost + SIM_DT : k.lost > 0 ? max(0, k.lost - 4 * SIM_DT) : min(0, k.lost + SIM_DT);
-  if (k.lost > 2.1) k.lost = -3;
-  if (k.lost > 0.6 && lost) k.arrow = sign(want);
+  if (k.lost > KIDS_HINT && (!lost || k.lost > KIDS_HINT + 1.5)) k.lost = -KIDS_HINT_REST;
+  else k.lost = lost ? k.lost + SIM_DT : k.lost > 0 ? max(0, k.lost - 4 * SIM_DT) : min(0, k.lost + SIM_DT);
+  if (k.lost > KIDS_HINT) k.arrow = sign(want);
 }
 // Rivals keep their weapons to themselves.
 function kidsRival(out) { if (kidsSet.friends && kidsRacing()) out[0] &= ~(IN_FIRE | IN_MINE); return out; }

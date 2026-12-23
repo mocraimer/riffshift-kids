@@ -58,8 +58,10 @@ const side = (r) => { const C = r.cars, t = Math.max(0, C[C_TILE] < 0 ? C[C_HINT
 // ---- the arrow
 {
   let shown = 0, wrong = 0, early = 0, since = 0, on = 0, long = 0; const kids = kidsLoad({ help: 5 }), good = run({ help: 5 }, (r) => { const o = [0, 0]; sim.pilotKeys(r, 0, o, false); return [hand(r, 0, o[1] / 127), 0]; }, { bots: 0 });
-  drive(kids, { planet: 0, seed: SEEDS[0], bots: 0, limit: 40, child: () => [1, 0], each: (r) => { const o = [0, 0]; sim.pilotKeys(r, 0, o, false); on = kids.arrow() ? on + 1 : 0; long = Math.max(long, on); if (kids.arrow()) { shown++; if (kids.arrow() > 0) wrong++; if (since < 0.5) early++; } since = o[1] < -57 ? Math.min(1.2, since + sim.SIM_DT) : Math.max(0, since - 4 * sim.SIM_DT); } });
-  check(shown > 0 && !wrong && !early, 'the arrow points the other way after half a second of wrong steering', `${shown} steps`); check(long > 30 && long <= 1.6 * sim.SIM_HZ, 'for a moment, then it rests', (long / sim.SIM_HZ).toFixed(1) + ' s'); check(good.arrow === 0, 'and stays away from a child who steers right'); check(run({ help: 5, arrow: false }, () => [1, 0], { bots: 0 }).arrow === 0, 'or when switched off');
+  drive(kids, { planet: 0, seed: SEEDS[0], bots: 0, limit: 40, child: () => [1, 0], each: (r) => { const o = [0, 0]; sim.pilotKeys(r, 0, o, false); on = kids.arrow() ? on + 1 : 0; long = Math.max(long, on); if (kids.arrow()) { shown++; if (kids.arrow() > 0) wrong++; if (since < 0.9) early++; } since = o[1] < -57 ? Math.min(1.2, since + sim.SIM_DT) : Math.max(0, since - 4 * sim.SIM_DT); } });
+  const hints = ['holds left', 'weaves', 'hands off'].map((child) => { let n = 0, on = 0, steps = 0, was = 0; run({}, child, { bots: 0, limit: 90, each: (r) => { const a = r.kids[0].arrow; steps++; if (a) on++; if (a && !was) n++; was = a; } }); return [n * 60 * sim.SIM_HZ / steps, on / steps]; });
+  check(hints.every(([n, on]) => n > 0 && n <= 3.5 && on < 0.08), 'it is rare, also for a child who never steers right', hints.map(([n, on]) => `${n.toFixed(1)} a minute, ${(on * 100).toFixed(0)}%`).join('; '));
+  check(shown > 0 && !wrong && !early, 'the arrow points the other way after a second of wrong steering', `${shown} steps`); check(long > 30 && long <= 1.6 * sim.SIM_HZ, 'for a moment, then it rests', (long / sim.SIM_HZ).toFixed(1) + ' s'); check(good.arrow === 0, 'and stays away from a child who steers right'); check(run({ help: 5, arrow: false }, () => [1, 0], { bots: 0 }).arrow === 0, 'or when switched off');
 }
 // ---- only here, never online, in the campaign or with the mode off
 {
