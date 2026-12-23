@@ -4,10 +4,11 @@
 const WHEEL_G29 = { steer: 0, turn: 1, gas: { axis: 2, rest: 1 }, brake: { axis: 5, rest: 1 } }; // axis 1 is the clutch
 // Buttons: 0-3 cross square circle triangle, 4 and 5 right and left paddle, 6 and 7 R2 L2, 9 Options, 23 the red dial, 24 PS.
 const WHEEL_BTN = { gas: [4], back: [5], fire: [0], boost: [1], mine: [2], horn: [3], pause: [9, 24], press: [0, 4, 6, 23], undo: [2, 5, 7] };
-const WHEEL_RANGE = [4, 100], WHEEL_SOFT = [0, 10], WHEEL_PULL = [0, 10], WHEEL_PULL_START = 4, WHEEL_HAT = 9;
+const WHEEL_WAY = 450; // a G29 turns this far to each side, degrees
+const WHEEL_TURN = [30, 180], WHEEL_SOFT = [0, 10], WHEEL_PULL = [0, 10], WHEEL_PULL_START = 4, WHEEL_HAT = 9;
 const wheelNum = (key, d, [lo, hi]) => { const v = round(+kept(key, d)); return Number.isFinite(v) ? clamp(v, lo, hi) : d; };
-// range: percent of the wheel's way for full steering, soft: how calm the middle is, pull: the motor's way back to the middle
-const wheelSet = { range: wheelNum('wheelRange', 10, WHEEL_RANGE), soft: wheelNum('wheelSoft', 3, WHEEL_SOFT), pull: wheelNum('wheelPull', 0, WHEEL_PULL) };
+// turn: degrees to one side for full steering, soft: how calm the middle is, pull: the motor's way back to the middle
+const wheelSet = { turn: wheelNum('wheelTurn', 70, WHEEL_TURN), soft: wheelNum('wheelSoft', 3, WHEEL_SOFT), pull: wheelNum('wheelPull', 0, WHEEL_PULL) };
 const wheelSave = (k, v) => { wheelSet[k] = v; keep('wheel' + k[0].toUpperCase() + k.slice(1), v); };
 // own layouts by device name, made by the setup
 const wheelAxisOk = (n) => Number.isInteger(n) && n >= 0 && n < 32, wheelPedalOk = (p) => p && wheelAxisOk(p.axis) && abs(p.rest) === 1;
@@ -25,7 +26,7 @@ function wheelPedal(p, name, { axis, rest }) {
 }
 // raw: -1..1 of the whole way, left negative
 function wheelCurve(raw) {
-  const x = clamp(abs(raw) / (wheelSet.range / 100), 0, 1);
+  const x = clamp(abs(raw) * WHEEL_WAY / wheelSet.turn, 0, 1);
   return x < 0.02 ? 0 : sign(raw) * ((x - 0.02) / 0.98) ** (1 + wheelSet.soft * 0.12);
 }
 // the hat of a wheel: eight steps from -1 to 1, anything else is nobody
@@ -49,7 +50,7 @@ function wheelFrame(p, t, act = navAct) {
     wheelTurned = true; // a wheel still turned at the finish is no step
     if (hit('pause')) KEY_ONCE.Escape(); return;
   }
-  const turned = abs(r.x) > (wheelTurned ? 0.25 : 0.6), step = turned && !wheelTurned ? (r.x < 0 ? 'left' : 'right') : ''; wheelTurned = turned;
+  const turned = abs(r.x) > (wheelTurned ? 0.25 : 0.5), step = turned && !wheelTurned ? (r.x < 0 ? 'left' : 'right') : ''; wheelTurned = turned;
   if (!navScope() || t < navQuiet || wheelAsk) return;
   if (step) act(step, true);
   if (r.dir && was && r.dir !== was.dir) act(r.dir);

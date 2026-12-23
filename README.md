@@ -13,7 +13,7 @@ This is a fork by a parent. It is not the official game, and alexz006 did not ma
 - **Back on the road.** A car that falls or stays stuck is put back on the road.
 - **Two to four children on one screen.** Each child has a view, a control and a steering help of their own: refer to *Two to four children*.
 - **A party for each child at the finish.** The game does not show who was last.
-- **Made for the Logitech G29.** You can set up other wheels in the game. Nobody drove a race with a real wheel yet: refer to *What was not tested*.
+- **Made for the Logitech G29.** You can set up other wheels in the game.
 - **You can help.** While the child has the wheel or a gamepad, hold an arrow key to drive for them.
 
 ## Start it on Windows
@@ -86,14 +86,15 @@ Press **G** on the keyboard, in the pictures or in a race. This screen shows all
 - The child hits the edge of the road often: move **Steering help** up.
 - The child wants to do more: move **Steering help** down, then turn **Auto gas** off.
 - The game is too fast: move **Game speed** down.
-- The child turns the wheel too far or not far enough: change **Turn for full steering**.
+- The child turns the wheel too far or not far enough: change **Turn for full steering**. It starts at 70 degrees to the left or right. If the child turns further, the car does not steer more.
 - You want play to end after some minutes: set **Break after**. The child can finish the race. Then the driver sleeps until you press **G**.
 
 To play the original game with the campaign and multiplayer, click **Off: the original game**. The wheel works there too.
 
 ## What was not tested
 
-- Nobody drove a race with a real wheel yet. The positions that a G29 sends were read from a real one, but the races were driven with a simulated one.
+- The automatic tests drive with a simulated G29. The positions that it sends were read from a real one.
+- The degrees are right when the operating range in Logitech G HUB is 900, its standard value.
 - The order of the pedals comes from descriptions of the G29. **Set up** corrects it.
 - The pull was never tried on a real wheel. The programs of Logitech can change how it feels.
 - Split screen was tested with simulated wheels, gamepads and keys. Nobody played it with real gamepads yet.

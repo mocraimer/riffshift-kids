@@ -23,6 +23,7 @@ function page(store = {}, hid = null) {
   const frame = (axes, buttons = [], id = G29, more = {}) => { st.T += 16; st.pads = axes ? [{ id, index: 0, connected: true, mapping: '', axes, buttons: Array.from({ length: 25 }, (_, i) => ({ value: buttons.includes(i) ? 1 : 0 })), ...more }] : []; g.padFrame(st.T); g.navSync(); };
   return { g, st, log, body, doc, store, timers, fire: (n) => on[n]?.forEach((f) => f({})), docFire: (n) => docOn[n]?.forEach((f) => f({})), key: (n, code) => on[n].forEach((f) => f({ code, key: code, repeat: false, preventDefault() {}, target: body })), frame, read, drive: (axes, buttons, id) => { frame(axes, buttons, id); return read(); } };
 }
+const deg = (v) => v / 450; // the axis of a G29 that is turned so far, right positive
 const at = (changes) => REST.map((v, i) => changes[i] ?? v);
 
 // ---- a G29 as it is plugged in, in a race
@@ -38,9 +39,9 @@ const at = (changes) => REST.map((v, i) => changes[i] ?? v);
   check(p.drive(REST, [0])[0] === FIRE && p.drive(REST, [1])[0] === BOOST && p.drive(REST, [2])[0] === MINE, 'cross fires, square boosts, circle lays a mine');
   p.frame(REST, [9]); p.frame(REST, [9]); p.frame(REST); p.frame(REST, [24]); check(p.log.join() === 'pause,pause', 'Options and PS pause, once per press');
   p.frame(REST, [3]); check(p.g.wheel().on('horn') && p.read()[0] === 0, 'triangle is only the sound of the driver');
-  const left = p.drive(at({ 0: -0.05 }))[1], more = p.drive(at({ 0: -0.08 }))[1], full = p.drive(at({ 0: -0.1 }))[1], far = p.drive(at({ 0: -0.7 }))[1], right = p.drive(at({ 0: 0.05 }))[1];
-  check(left > 0 && more > left && full === 127 && far === 127 && right === -left, 'steering in proportion, full at a tenth of the way', [left, more, full, right].join());
-  p.drive(at({ 2: -1, 0: -0.1 })); o = p.drive(null); check(o[0] === 0 && o[1] === 0 && !p.g.wheel(), 'a wheel unplugged while it steers and drives lets go of both');
+  const [left, more, near, full, far, right] = [-35, -55, -66, -70, -315, 35].map((v) => p.drive(at({ 0: deg(v) }))[1]);
+  check(left > 0 && more > left && near > more && near < 127 && full === 127 && far === 127 && right === -left, 'steering in proportion, full after 70 degrees to the left or right, no more after it', [left, more, near, full, far, right].join());
+  p.drive(at({ 2: -1, 0: deg(-70) })); o = p.drive(null); check(o[0] === 0 && o[1] === 0 && !p.g.wheel(), 'a wheel unplugged while it steers and drives lets go of both');
   p.drive(at({ 2: -1 })); check(p.read()[0] === 0, 'plugged in again with the gas down: it waits until the pedal was let go'); p.drive(REST); check(p.drive(at({ 2: -1 }))[0] === GAS, 'then it drives');
   p.st.focus = false; p.drive(at({ 2: -1 })); check(p.read()[0] === 0, 'no wheel input while another window has the focus');
 }
@@ -53,24 +54,24 @@ const at = (changes) => REST.map((v, i) => changes[i] ?? v);
 }
 // ---- the grown-up's sliders
 {
-  const p = page({ wheelRange: '400', wheelSoft: 'x' }), { wheelCurve: c, wheelSave, wheelSet } = p.g, near = (a, b) => Math.abs(a - b) < 0.02;
-  check(wheelSet.range === 100 && wheelSet.soft === 3 && wheelSet.pull === 0, 'broken saved values become allowed ones');
-  wheelSave('soft', 0); check(near(c(0.5), 0.5) && c(1) === 1 && c(-1) === -1, 'range 100, soft 0: straight over the whole way');
-  wheelSave('range', 4); check(c(0.04) === 1 && near(c(0.02), 0.49), 'range 4: full steering after 18 degrees');
-  wheelSave('range', 10); const hard = c(0.03); wheelSave('soft', 10); check(c(0.03) < hard * 0.4 && c(0.1) === 1, 'soft 10: calmer around the middle, full at the same place');
-  check(c(0.001) === 0, 'a trembling hand does nothing'); check(p.store.wheelRange === '10' && page(p.store).g.wheelSet.soft === 10, 'the sliders stay after a restart');
+  const p = page({ wheelTurn: '400', wheelSoft: 'x', wheelRange: '100' }), { wheelCurve, wheelSave, wheelSet } = p.g, c = (v) => wheelCurve(deg(v)), near = (a, b) => Math.abs(a - b) < 0.02;
+  check(wheelSet.turn === 180 && wheelSet.soft === 3 && wheelSet.pull === 0, 'broken saved values become allowed ones'); check(page({ wheelRange: '100' }).g.wheelSet.turn === 70, 'the percent of an earlier version is replaced by 70 degrees');
+  wheelSave('soft', 0); check(near(c(90), 0.5) && c(180) === 1 && c(-180) === -1, 'turn 180, soft 0: straight over the whole way');
+  wheelSave('turn', 30); check(c(30) === 1 && near(c(15), 0.49), 'turn 30: full steering after 30 degrees');
+  wheelSave('turn', 70); const hard = c(20); wheelSave('soft', 10); check(c(20) < hard * 0.4 && c(70) === 1, 'soft 10: calmer around the middle, full at the same place');
+  check(c(0.5) === 0, 'a trembling hand does nothing'); check(p.store.wheelTurn === '70' && page(p.store).g.wheelSet.soft === 10, 'the sliders stay after a restart');
 }
 // ---- picture menus
 {
   const p = page(), pressed = [], card = (a, x, more = {}) => ({ kid: true, tagName: 'BUTTON', dataset: { a }, classList: classes(), disabled: false, closest: () => null, click: () => pressed.push(a), getBoundingClientRect: () => ({ left: x, right: x + 100, top: 0, bottom: 100, width: 100 }), ...more });
   p.st.items = [card('one', 0), card('two', 120), card('three', 240), card('kids:back', 0, { kid: false })]; p.st.items[3].classList.add('grown'); p.body.classList.set('k');
   const cur = () => p.st.items.find((e) => e.classList.contains('cur'))?.dataset.a, turn = (x, n = 1) => { for (let i = 0; i < n; i++) p.frame(at({ 0: x })); };
-  p.frame(REST); p.st.T += 2000; turn(0.09); turn(0); check(cur() === 'one', 'the first turn shows the mark'); turn(0.09, 60); check(cur() === 'two', 'one turn is one picture, however long it is held'); turn(0.05); turn(0.09); check(cur() === 'two', 'the wheel must come back before the next');
-  turn(0); turn(0.09); turn(0); turn(0.09); turn(0); check(cur() === 'three', 'the last picture is the end, the way for grown-ups is not marked'); turn(-0.09); turn(0); check(cur() === 'two', 'left goes back');
+  p.frame(REST); p.st.T += 2000; turn(deg(60)); turn(0); check(cur() === 'one', 'the first turn shows the mark'); turn(deg(60), 60); check(cur() === 'two', 'one turn is one picture, however long it is held'); turn(deg(40)); turn(deg(60)); check(cur() === 'two', 'the wheel must come back before the next');
+  turn(0); turn(deg(60)); turn(0); turn(deg(60)); turn(0); check(cur() === 'three', 'the last picture is the end, the way for grown-ups is not marked'); turn(deg(-60)); turn(0); check(cur() === 'two', 'left goes back');
   p.frame(REST, [4]); p.frame(REST, [4]); p.frame(REST); check(pressed.join() === 'two', 'the right paddle picks, once'); p.frame(REST, [5]); check(pressed.join() === 'two,kids:back', 'the left paddle goes back');
   p.frame(REST); p.frame(at({ 9: -1 + 2 * 2 / 7 })); check(cur() === 'three', 'the little cross moves the mark too');
   p.body.classList.set('g'); turn(0.5); p.body.classList.set('g f'); p.g.navSync(); p.body.classList.set('k'); p.st.T += 3000; turn(0.5); check(cur() !== 'two', 'a wheel still turned after the race is no step');
-  const range = card('', 0, { kid: false, tagName: 'INPUT', type: 'range', min: 0, max: 10, step: 1, value: 5, dispatchEvent() {} }); range.dataset = { v: 'x' }; p.st.items = [range]; p.g.scr('opt'); turn(0); p.st.T += 2000; turn(0.09); turn(0); turn(0.09); check(range.value === 5, 'a turn does not move the sliders of the options');
+  const range = card('', 0, { kid: false, tagName: 'INPUT', type: 'range', min: 0, max: 10, step: 1, value: 5, dispatchEvent() {} }); range.dataset = { v: 'x' }; p.st.items = [range]; p.g.scr('opt'); turn(0); p.st.T += 2000; turn(deg(60)); turn(0); turn(deg(60)); check(range.value === 5, 'a turn does not move the sliders of the options');
 }
 // ---- setup of other pedals
 {
@@ -79,10 +80,10 @@ const at = (changes) => REST.map((v, i) => changes[i] ?? v);
   step(REST); step(at({ 5: 0 })); step(at({ 5: -1 })); check(p.g.ask().step === 0, 'a pedal still down is no answer'); step(at({ 5: 1 })); check(p.g.ask().step === 1, 'gas found after it came back');
   p.g.wheelAskStop(); check(!Object.keys(p.g.maps()).length && !p.store.wheelMaps, 'left in the middle, nothing changed');
   p.g.wheelAskStart(); for (const a of [REST, at({ 5: -1 }), REST, REST, at({ 2: -1 }), REST, REST, at({ 0: -0.2 })]) step(a); check(!p.g.ask() && !!p.store.wheelMaps, 'three answers save the layout'); p.body.classList.set('g'); p.frame(REST);
-  check(p.drive(at({ 5: -1 }))[0] === GAS && p.drive(at({ 2: -1 }))[0] === BACK && p.drive(at({ 0: -0.1 }))[1] === 127, 'swapped pedals drive as they were shown'); check(page(p.store).g.maps()[G29].gas.axis === 5, 'and after a restart');
+  check(p.drive(at({ 5: -1 }))[0] === GAS && p.drive(at({ 2: -1 }))[0] === BACK && p.drive(at({ 0: deg(-70) }))[1] === 127, 'swapped pedals drive as they were shown'); check(page(p.store).g.maps()[G29].gas.axis === 5, 'and after a restart');
   p.g.wheelStandard(); p.frame(REST); check(p.drive(at({ 2: -1 }))[0] === GAS, 'the standard layout is back');
   const other = 'Some Wheel (Vendor: 1234 Product: 0001)', low = [0, -1, -1, 0]; p.body.classList.set('k'); p.frame(low, [], other); p.g.wheelAskStart(); for (const a of [low, [0, 1, -1, 0], low, low, [0, -1, 1, 0], low, low, [0.3, -1, -1, 0]]) step(a, other);
-  p.body.classList.set('g'); p.drive(low, [], other); let o = p.drive([0, 1, -1, 0], [], other); check(o[0] === GAS && o[2] === 255 && p.drive([0.1, -1, -1, 0], [], other)[1] === 127, 'another wheel with pedals that rest low and steering the other way round', o.join());
+  p.body.classList.set('g'); p.drive(low, [], other); let o = p.drive([0, 1, -1, 0], [], other); check(o[0] === GAS && o[2] === 255 && p.drive([0.2, -1, -1, 0], [], other)[1] === 127, 'another wheel with pedals that rest low and steering the other way round', o.join());
   p.frame(null); p.g.wheelAskStart(); check(!p.g.ask(), 'no wheel, no setup');
 }
 // ---- the motor

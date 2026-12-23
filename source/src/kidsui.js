@@ -154,12 +154,12 @@ KEY_ONCE.KeyG = () => {
 
 // ---- the grown-ups' tab
 const KIDS_WORDS = { gas: 'Auto gas', items: 'Auto boost, fire', friends: 'Friendly weapons', rescue: 'Back on the road', roads: 'Short, wide roads', arrow: 'Steering arrow' };
-const wheelTurn = (v) => { const p = wheelPads().find(wheelMap); return p && wheelIsG29(p) ? round(v * 4.5) + '&deg;' : v + '%'; };
+const wheelTurn = (v) => { const p = wheelPads().find(wheelMap); return p && wheelIsG29(p) ? v + '&deg;' : round(v / WHEEL_WAY * 100) + '%'; };
 const kidsLevelText = (v) => !v ? 'Off' : v === 10 ? 'All' : v;
 const KIDS_ROWS_SET = {
   help: ['Steering help', kidsLevelText], help2: ['Help, player 2', kidsLevelText], help3: ['Help, player 3', kidsLevelText], help4: ['Help, player 4', kidsLevelText], speed: ['Game speed', (v) => v + '%'], laps: ['Laps', String], rivals: ['Other cars', (v) => v || 'None'], rest: ['Break after', (v) => v ? v + ' min' : 'Never']
 };
-const WHEEL_ROWS_SET = { range: ['Turn for full steering', wheelTurn, WHEEL_RANGE], soft: ['Calm middle', (v) => v || 'Off', WHEEL_SOFT], pull: ['Pull to the middle', (v) => v || 'Off', WHEEL_PULL] };
+const WHEEL_ROWS_SET = { turn: ['Turn for full steering', wheelTurn, WHEEL_TURN], soft: ['Calm middle', (v) => v || 'Off', WHEEL_SOFT], pull: ['Pull to the middle', (v) => v || 'Off', WHEEL_PULL] };
 const kidsSlide = (id, kind, k, title, v, lo, hi, text, face = '') => `<label><span>${face}${title}</span><input type=range id=${id} aria-label="${title}" min=${lo} max=${hi} step=1 value=${v} data-${kind}="${k}"><output>${text(v)}</output></label>`;
 const kidsHead = (t, btns) => `<div class=r style="align-items:center;gap:6px;min-height:36px"><div class=k style="margin-right:auto">${t}</div>${btns}</div>`;
 const KIDS_SMALL = 'font-size:20px;min-height:36px;padding:6px 14px 2px';
