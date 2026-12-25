@@ -9,7 +9,7 @@ const KIDS_CARE = 4; // the game steers a car that was stuck or fell until it is
 function kidsLoad() {
   let v = {}; try { v = JSON.parse(kept('kids', '{}')) || {}; } catch {}
   if (v.start !== KIDS_START) for (const k in v) if (k.startsWith('help')) delete v[k];
-  const set = { start: KIDS_START }, chosen = { buddy: 0, seed: 0, buddy2: 1, car2: 1, paint2: 2, buddy3: 2, car3: 5, paint3: 4, buddy4: 3, car4: 2, paint4: 6 };
+  const set = { start: KIDS_START }, chosen = { players: 1, buddy: 0, seed: 0, buddy2: 1, car2: 1, paint2: 2, buddy3: 2, car3: 5, paint3: 4, buddy4: 3, car4: 2, paint4: 6 };
   for (const k in KIDS_SWITCHES) set[k] = typeof v[k] === 'boolean' ? v[k] : KIDS_SWITCHES[k];
   for (const k in KIDS_SLIDERS) { const [d, lo, hi] = KIDS_SLIDERS[k]; set[k] = Number.isInteger(v[k]) ? clamp(v[k], lo, hi) : d; }
   for (const k in chosen) set[k] = Number.isInteger(v[k]) && v[k] >= 0 ? v[k] : chosen[k];

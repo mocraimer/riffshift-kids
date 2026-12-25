@@ -7,7 +7,7 @@ const SEAT_KEYS = { // two players on one keyboard
 };
 const SEAT_MENU = { arrows: { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'press', Enter: 'press', ArrowDown: 'back' }, wasd: { KeyA: 'left', KeyD: 'right', KeyW: 'press', KeyS: 'back' } };
 // by: 'wheel', 'pad' and its number, 'arrows' or 'wasd'. step: 0 driver, 1 waits for the place, 2 car, 3 colour, 4 ready. mark: the marked picture.
-let seats = [], seatFirst = ''; // seatFirst: the wheel or pad that chooses while there is one player
+let seats = [], seatAsk = { n: 0, by: [] }; // seatAsk, before the pictures: how many play, 0 until chosen, and the controls that pressed a button so far
 let seatHelped = 0, seatHelpedAt = -1e9; // the child the arrow keys of a grown-up help, and when that was chosen
 const seatNow = new Map(), seatOld = new Map(); // what every wheel and pad reports in this frame, and its buttons in the last one
 const seatHand = (s) => !SEAT_KEYS[s.by], seatLost = (s) => seatHand(s) && !seatNow.has(s.by);
@@ -21,28 +21,31 @@ const seatKids = () => seats.length > 1 ? seats.map((s, i) => kidsChild(i, s.bud
 // Place on the starting grid behind the rivals. Players stand in pairs with a free row between them: a car in the next row would fill the camera.
 const seatSpot = (rivals, i, n) => n < 2 ? rivals : rivals + (rivals & 1) + i + (i >> 1) * 2;
 
-// ---- joining and leaving
-function seatNew(by, i, step) {
+// ---- how many play, and with what
+function seatsAsk() {
+  if (seats.length) { seatKeep(); seats = []; raceNew(raceSeed, true); }
+  seatAsk = { n: 0, by: [] }; kidsGo(0);
+}
+const seatJoining = () => !!seatAsk && seatAsk.n > 1 && seatPictures();
+// A press on a control before the pictures: its player is there. Back takes it away again.
+function seatIn(by, back) {
+  const a = seatAsk, k = a.by.indexOf(by);
+  if (back && k < 0 && !a.by.length) return seatsAsk();
+  if (back && k >= 0) a.by.splice(k, 1); else if (k >= 0) return; else { a.by.push(by); uiSound('selected'); }
+  if (a.by.length < a.n) return campDraw();
+  seatAsk = null; for (const b of a.by) seats.push(seatNew(b, seats.length)); seatShow();
+}
+function seatNew(by, i) {
   const own = (k) => kidsSet[k + (i + 1)], cars = kidsCars();
   const s = i ? { by, buddy: own('buddy') % BUDDIES.length, car: own('car'), paint: own('paint') % PAINTS.length } : { by, buddy: kidsBuddy(), car: optCar, paint: optPaint };
   if (!cars.includes(s.car)) s.car = cars[0];
   while (seats.some((x) => x.paint === s.paint)) s.paint = (s.paint + 1) % PAINTS.length;
-  return seatGo(s, step);
+  return seatGo(s, 0);
 }
 function seatGo(s, step) {
   s.step = step; s.mark = 0; s.next = performance.now() + 350; // one press picks once
   const v = { 0: s.buddy, 2: s.car, 3: s.paint }[step]; if (v !== undefined) s.mark = max(0, seatRow(s).findIndex((c) => c.v === v));
   return s;
-}
-function seatJoin(by) {
-  if (seats.length >= SEATS_MAX || seats.some((s) => s.by === by)) return;
-  if (!seats.length) seats = [seatNew(seatFirst || [...seatNow.keys()][0] || 'arrows', 0, kidsStep)]; // nobody pressed anything yet: the wheel, a pad or the keyboard
-  if (seats[0].by === by) by = 'wasd'; // only a keyboard
-  seats.push(seatNew(by, seats.length, 0)); seatShow(); uiSound('selected');
-}
-function seatLeave(i) {
-  seats.splice(i, 1); if (seats.length > 1) return seatShow();
-  const [s] = seats; seatFirst = seatHand(s) ? s.by : ''; seatKeep(); seats = []; kidsGo(min(s.step, 3)); raceNew(raceSeed, true);
 }
 const seatKeep = () => seats.forEach((s, i) => { // what each player chose, for the next time
   if (i) for (const k of ['buddy', 'car', 'paint']) kidsSave(k + (i + 1), s[k]);
@@ -80,7 +83,8 @@ async function seatPress(i) {
   if (seatPlace()) kidsGo(1);
   else if (seats.every((x) => x.step === 4)) { seatKeep(); await raceStart(); }
 }
-function seatBack(i) { const s = seats[i]; if (!s.step) return seatLeave(i); seatGo(s, [0, 0, 0, 2, 3][s.step]); seats.forEach(seatPaint); }
+// The first player goes back for all, as they choose the place for all.
+function seatBack(i) { const s = seats[i]; if (!s.step) { if (!i) seatsAsk(); return; } seatGo(s, [0, 0, 0, 2, 3][s.step]); seats.forEach(seatPaint); }
 // what: left, right, up, down, press or back. turn: by turning a wheel
 function seatAct(i, what, turn) {
   if (!seatPanes()) { if (!(i && seatPictures())) navAct(what, turn); return; }
@@ -94,11 +98,14 @@ function navAct(what, turn) {
 // A key in a menu. True when it belonged to a player.
 function seatKey(c, e) {
   if (!seatPictures() || !kidsOn()) return false;
-  if (c === 'KeyK') { if (!e.repeat) seatJoin(seats.some((s) => s.by === 'arrows') ? 'wasd' : 'arrows'); return true; }
+  if (seatJoining()) {
+    const by = Object.keys(SEAT_MENU).find((k) => SEAT_MENU[k][c]); if (!by) return false;
+    if (!e.repeat && performance.now() >= navQuiet) seatIn(by, SEAT_MENU[by][c] === 'back'); return true;
+  }
   if (seats.length < 2) return false;
   const i = seats.findIndex((s) => SEAT_MENU[s.by] && SEAT_MENU[s.by][c]);
   if (i >= 0) { if (!e.repeat) seatAct(i, SEAT_MENU[seats[i].by][c]); return true; }
-  if (c === 'Escape' && seatPanes()) { while (seats.length) seatLeave(seats.length - 1); return true; }
+  if (c === 'Escape' && seatPanes()) { if (!e.repeat) seatsAsk(); return true; }
   return seatPanes() && (c === 'Enter' || !!NAV_KEYS[c]);
 }
 
@@ -110,14 +117,14 @@ function seatFrame(got, wheelPad, t) {
   const hits = []; for (const [by, r] of seatNow) { const hit = r.mask & ~(seatOld.get(by) ?? r.mask); hits.push([by, r, hit, by === 'wheel' ? hit : hit & 0xffff]); } // the higher bits of a pad are its sticks
   seatOld.clear(); for (const [by, r] of seatNow) seatOld.set(by, r.mask);
   if (seats.length < 2 || keyWait) { // keyWait: the options wait for a button of any pad
-    if (seats.length > 1 || !seatPictures() || !kidsOn() || t < navQuiet) return false;
-    for (const [by, , , press] of hits) if (press) { if (!seatFirst || !seatNow.has(seatFirst)) seatFirst = by; else if (by !== seatFirst) { seatJoin(by); return true; } }
-    return false;
+    if (seats.length > 1 || !seatJoining() || !kidsOn()) return false;
+    for (const [by, , hit, press] of hits) if (press && t >= navQuiet && seatJoining()) seatIn(by, by === 'wheel' ? WHEEL_BTN.undo.some((b) => hit >> b & 1) : !!(hit & 2));
+    wheelFrame(wheelPad, t, () => {}); pad = null; padAway = true; return true;
   }
   const racing = body.classList.contains('g') && !body.classList.contains('f');
   for (const [by, r, hit, press] of hits) {
     const i = seats.findIndex((s) => s.by === by), s = seats[i];
-    if (!s) { const lost = seats.find(seatLost); if (press && lost) lost.by = by; else if (press && seatPictures() && t >= navQuiet) seatJoin(by); continue; } // a new control for a lost one, or one player more
+    if (!s) { const lost = seats.find(seatLost); if (press && lost) lost.by = by; continue; } // a new control for a lost one
     if (kidsGone && campScr === 'kidspause') continue; // a control is missing: a grown-up goes on without it, not another child
     if (by === 'wheel') { if (WHEEL_BTN.horn.some((b) => hit >> b & 1)) buddySay(s.buddy); wheelFrame(wheelPad, t, (what, turn) => seatAct(i, what, turn)); continue; }
     pad = r; if (hit & 0x30 & ~padBits(...Object.keys(padTable()))) buddySay(s.buddy);

@@ -21,11 +21,11 @@ function page(store = {}) {
   check(faces.every((f) => !/undefined|NaN/.test(f)) && new Set(faces).size === 30, 'six drivers with five different faces each');
 }
 {
-  const { g, log, store } = page(), html = () => g.kidsDraw('kids'), cards = () => (html().match(/class="kid /g) || []).length, seen = [];
+  const { g, log, store } = page(), html = () => g.kidsDraw('kids'), cards = () => (html().match(/class="kid /g) || []).length, seen = []; check(cards() === 4 && html().includes('How many play?') && !/undefined|NaN/.test(html()), 'first: how many play'); await g.kidsAct('players', '1');
   for (const [what, v] of [['buddy', 4], ['place', 3], ['car', 1]]) { seen.push(cards()); await g.kidsAct(what, String(v)); } seen.push(cards()); await g.kidsAct('colour', '2');
   check(seen.join() === '6,6,6,8', 'four rows of pictures: driver, place, car, colour', seen.join()); check(log.at(-1) === 'start' && log.at(-2) === 'paint 2', 'the colour starts the race');
   check(JSON.parse(store.kids).buddy === 4 && store.scrapPlanet === '3' && store.scrapCar === '1', 'each choice is kept'); check(g.KIDS_SEEDS.includes(+log.find((x) => x.startsWith('new')).slice(4)), 'the circuit is one of the tested ones');
-  check(page(store).g.kidsDraw('kids').includes('data-a="kids:buddy:4" aria-label="Princess"') && /class="kid a" data-a="kids:buddy:4"/.test(page(store).g.kidsDraw('kids')), 'and marked the next time');
+  const next = page(store).g; await next.kidsAct('players', '1'); check(next.kidsDraw('kids').includes('data-a="kids:buddy:4" aria-label="Princess"') && /class="kid a" data-a="kids:buddy:4"/.test(next.kidsDraw('kids')), 'and marked the next time');
   await g.kidsAct('back'); check(g.step() === 2, 'back goes one row back');
   const all = [html(), g.kidsDraw('kidspause'), g.kidsDraw('kidsrest')].join(''); check(!/scr:|mp|camp|single/.test(all.replace(/aria-label="[^"]*"/g, '')), 'no picture leads to the campaign or online'); check(/class="kid[^"]*" aria-label|class="kid[^"]*" data-a="[^"]+" aria-label/.test(all) && !/aria-label=""/.test(all), 'every picture has a name for a screen reader');
 }

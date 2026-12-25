@@ -11,7 +11,7 @@ const A = 0, B = 1, LEFT = 14, RIGHT = 15, MENU = 9, PADDLE = 4, UNDO = 5; // bu
 function page(store = {}) {
   const on = {}, log = [], st = { T: 1e6, dev: {}, focus: true }, set = new Set(['k']);
   const body = { classList: { contains: (c) => set.has(c), add: (c) => set.add(c) }, className: 'k' }, state = (v) => { set.clear(); set.add(v); };
-  const node = (id) => boxes[id] ??= { id, style: { setProperty() {} }, dataset: {}, innerHTML: '', className: '', children: [], classList: { toggle() {}, contains: () => false, add() {}, remove() {} }, getBoundingClientRect: () => ({ left: 0, right: 9, top: 0, bottom: 9, width: 9 }), closest: () => null, click() { log.push('chosen'); if (id === 'cg.cur') g.kidsAct(['buddy', 'place', 'car', 'colour'][g.step()], '0'); }, addEventListener() {}, toggleAttribute() {}, setAttribute() {}, getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }), querySelector: (q) => q[0] === '[' ? null : node(id + q), querySelectorAll: (q) => q === '.kid' ? [node('again'), node('pictures')] : [] }, boxes = {};
+  const node = (id) => boxes[id] ??= { id, style: { setProperty() {} }, dataset: {}, innerHTML: '', className: '', children: [], classList: { toggle() {}, contains: () => false, add() {}, remove() {} }, getBoundingClientRect: () => ({ left: 0, right: 9, top: 0, bottom: 9, width: 9 }), closest: () => null, click() { log.push('chosen'); if (id === 'cg.cur') g.ask() ? g.kidsAct('players', '1') : g.kidsAct(['buddy', 'place', 'car', 'colour'][g.step()], '0'); }, addEventListener() {}, toggleAttribute() {}, setAttribute() {}, getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }), querySelector: (q) => q[0] === '[' ? null : node(id + q), querySelectorAll: (q) => q === '.kid' ? [node('again'), node('pictures')] : [] }, boxes = {};
   node('kv').children = [0, 1, 2, 3].map((i) => node('pane' + i));
   const env = { ...sim, structuredClone, Math, TAU: Math.PI * 2, console, body, track, innerWidth: 100, innerHeight: 50, performance: { now: () => st.T }, setInterval() {}, setTimeout() {}, matchMedia: () => ({ matches: false }), $: node,
     document: { hidden: false, hasFocus: () => st.focus, activeElement: body, addEventListener() {}, querySelectorAll: () => [], documentElement: { classList: { contains: () => false, toggle() {} } } },
@@ -25,24 +25,30 @@ function page(store = {}) {
       race = raceMake({ track, cars: n + nb, laps: isDemo ? 99 : 1, seed, desc: [...crew.map((c) => ({ type: c.car, driver: 0 })), ...rivalCars(0, nb, 1).map((t) => ({ type: t, driver: 1 }))], bots: Array.from({ length: n + nb }, (_, i) => i < n ? 0 : 1), grid: Array.from({ length: n + nb }, (_, i) => i < n ? seatSpot(nb, i, n) : i - n), level: 0, money: false });
       race.paint = new Uint8Array(n + nb).map((_, i) => i < n ? crew[i].paint : 7); race.views = n; prevCars = race.cars.slice(); drawCars = race.cars.slice(); if (!isDemo) kidsRace(race, seatKids()); }
     async function raceStart() { note('start'); await raceNew(1, false); }
-    ;({ padFrame, kidsFrame, kidsOpen, kidsAct, kidsDraw, seatDrive, seatHelps, KEY_ONCE, kidsSet, kidsDone, seats: () => seats, race: () => race, tap: () => keyTap.size, step: () => kidsStep, held: (v) => { held = paused = v; }, scr: (v) => { campScr = v; }, begin: raceStart, wait: (v) => { keyWait = v; }, waits: () => !!keyWait, blur: padDrop, leave: () => raceNew(1, true), one: () => [kidsSet.buddy, optCar, optPaint].join(), readings: () => [pad, wheel, me, keyOwn] })`, env);
+    ;({ padFrame, kidsFrame, kidsOpen, kidsAct, kidsDraw, seatDrive, seatHelps, KEY_ONCE, kidsSet, kidsDone, seats: () => seats, ask: () => seatAsk, race: () => race, tap: () => keyTap.size, step: () => kidsStep, held: (v) => { held = paused = v; }, scr: (v) => { campScr = v; }, begin: raceStart, wait: (v) => { keyWait = v; }, waits: () => !!keyWait, blur: padDrop, leave: () => raceNew(1, true), one: () => [kidsSet.buddy, optCar, optPaint].join(), readings: () => [pad, wheel, me, keyOwn] })`, env);
   g.KEY_ONCE.Escape = () => log.push('pause');
   const frame = (ms = 400) => { st.T += ms; g.padFrame(st.T); g.kidsFrame(0.016); };
   const press = (k, b) => { const d = st.dev[k] ??= {}; frame(); d.on = [b]; frame(); d.on = []; frame(); }, key = (code, up = true) => { st.T += 400; on.keydown.forEach((f) => f({ code, key: code, repeat: false, preventDefault() {}, target: body })); if (up) on.keyup.forEach((f) => f({ code, key: code })); };
   const steps = () => g.seats().map((s) => s.by + s.step).join(' '), drive = (i) => { const [b, s] = g.seatDrive(i, [0, 0, 255]); return [b, s]; };
-  return { g, st, log, store, frame, press, key, steps, drive, state, text: () => node('cg').innerHTML, open: async () => { await g.kidsOpen(); frame(2000); frame(); } };
+  // the grown-up chooses how many, then everybody presses a button
+  const play = (...who) => { g.kidsAct('players', String(who.length)); st.T += 400; for (const k of who) k === 'arrows' ? key('ArrowUp') : k === 'wasd' ? key('KeyW') : press(k, k === 'wheel' ? PADDLE : A); };
+  return { g, st, log, store, frame, press, key, play, steps, drive, state, text: () => node('cg').innerHTML, open: async () => { await g.kidsOpen(); frame(2000); frame(); } };
 }
 const tick = () => new Promise((ok) => setImmediate(ok));
 
-{ // one player: a second control alone does not make a second player
-  const p = page(); p.st.dev.wheel = {}; p.st.dev.pad0 = {}; await p.open(); p.frame();
-  check(p.steps() === '' && p.g.race().views === 1, 'controls that only lie there do not play'); p.press('pad0', A); check(p.steps() === '', 'the first control that presses is player one'); p.press('pad0', RIGHT); check(p.steps() === '', 'and stays alone');
-  p.press('wheel', PADDLE); check(/^pad0\d wheel0$/.test(p.steps()) && p.g.race().views === 2, 'a press on another one joins', p.steps()); p.press('wheel', PADDLE); check(p.g.seats().length === 2, 'the same one joins once');
+{ // how many play
+  const p = page(); p.st.dev.wheel = {}; p.st.dev.pad0 = {}; await p.open(); check(/How many play\?/.test(p.text()) && [1, 2, 3, 4].every((n) => p.text().includes(`data-a="kids:players:${n}"`)), 'first the game asks how many play, one to four');
+  p.press('pad0', A); await tick(); check(!p.g.ask() && p.text().includes('Who drives?'), 'one: the pictures come'); p.press('wheel', PADDLE); p.press('pad1', A); check(p.steps() === '' && p.g.race().views === 1, 'one player stays one, whatever control is pressed');
+  while (p.g.step()) await p.g.kidsAct('back'); await p.g.kidsAct('back'); check(p.text().includes('How many play?'), 'back from the first picture asks again');
+  await p.g.kidsAct('players', '3'); const slots = () => (p.text().match(/class="slot in"/g) || []).length; check(p.text().includes('Press your button') && slots() === 0 && p.text().includes('data-a="kids:join:wasd"'), 'three: everybody presses a button'); check(JSON.parse(p.store.kids).players === 3, 'the number is kept');
+  p.press('wheel', PADDLE); p.press('wheel', PADDLE); check(slots() === 1 && p.steps() === '', 'one control is one player'); p.press('pad0', RIGHT); check(slots() === 2, 'any button counts'); p.press('pad0', B); check(slots() === 1, 'back takes the player away again'); p.press('pad1', B); check(slots() === 2, 'on another control the same button joins');
+  p.press('pad0', A); check(p.steps() === 'wheel0 pad10 pad00' && p.g.race().views === 3 && !p.g.ask(), 'the last one opens the pictures, in the order of the presses', p.steps()); p.press('pad2', A); check(p.g.seats().length === 3, 'nobody comes in later by accident');
+  p.key('Escape'); check(p.steps() === '' && p.g.race().views === 1 && p.text().includes('How many play?'), 'Esc asks again'); await p.g.kidsAct('players', '2'); p.st.T += 400; p.press('wheel', UNDO); check(p.g.ask().n === 0, 'back before anybody pressed asks again too');
 }
 { // four choose, each at their own pace
-  const p = page(); p.st.dev.wheel = {}; await p.open(); p.press('wheel', PADDLE); for (const k of ['pad0', 'pad1', 'pad2']) p.press(k, A); check(p.g.seats().length === 4, 'four play', p.steps()); p.press('pad3', A); check(p.g.seats().length === 4, 'a fifth does not');
+  const p = page(); p.st.dev.wheel = {}; await p.open(); p.play('wheel', 'pad0', 'pad1', 'pad2'); check(p.g.seats().length === 4, 'four play', p.steps()); p.press('pad3', A); check(p.g.seats().length === 4, 'a fifth does not');
   const marks = () => p.g.seats().map((s) => s.mark).join(), before = marks(); p.press('pad1', RIGHT); check(marks() === before.split(',').map((v, i) => i === 2 ? +v + 1 : v).join(), 'a control moves only its own mark', before + ' > ' + marks());
-  p.press('pad0', A); p.press('pad1', A); check(!p.text().includes('Where to?'), 'the place waits for everybody', p.steps()); p.press('pad2', A); check(p.text().includes('Where to?') && p.g.step() === 1, 'then one place is chosen for all');
+  p.press('wheel', PADDLE); p.press('pad0', A); p.press('pad1', A); check(!p.text().includes('Where to?'), 'the place waits for everybody', p.steps()); p.press('pad2', A); check(p.text().includes('Where to?') && p.g.step() === 1, 'then one place is chosen for all');
   p.log.length = 0; p.press('pad2', A); check(p.g.seats().every((s) => s.step === 1), 'by the first player only'); await p.g.kidsAct('place', '3'); p.frame(); check(p.g.seats().every((s) => s.step === 2), 'then the cars');
   p.press('pad0', RIGHT); const other = p.g.seats().map((s) => s.car); check(p.g.race().desc[1].type === other[1], 'the car in the view is the marked one', other.join());
   for (const k of ['wheel', 'pad0', 'pad1']) p.press(k, k === 'wheel' ? PADDLE : A); p.press('pad0', A); const mine = p.g.seats()[1].paint; check(p.g.seats()[1].step === 4, 'one is ready while others choose', p.steps());
@@ -51,25 +57,24 @@ const tick = () => new Promise((ok) => setImmediate(ok));
   check(p.log.filter((x) => x === 'start').length === 1 && new Set(p.g.seats().map((s) => s.paint)).size === 4, 'and starts once, with four colours', p.g.seats().map((s) => s.paint).join()); check(JSON.parse(p.store.kids).paint3 === p.g.seats()[2].paint && p.store.scrapPaint === String(p.g.seats()[0].paint), 'every choice is kept');
   await p.open(); check(p.g.seats().length === 4 && p.g.seats().every((s) => s.step === 0), 'the pictures keep the players');
 }
-{ // leaving
-  const p = page(); p.st.dev.wheel = {}; await p.open(); p.press('wheel', PADDLE); p.press('pad0', A); p.press('pad1', A); p.press('pad0', A); p.press('pad0', B); check(p.steps() === 'wheel1 pad00 pad10', 'back goes one picture back', p.steps());
-  p.press('pad0', B); check(p.steps() === 'wheel1 pad10' && p.g.race().views === 2, 'and leaves at the first one'); p.press('wheel', UNDO); p.press('wheel', UNDO); check(p.steps() === '' && p.g.race().views === 1 && p.g.one() === [2, 5, 4].join(), 'the last one plays alone with their own driver, car and colour', p.g.one());
-  p.press('pad0', A); check(p.g.seats().length === 2, 'and may be joined again'); p.key('Escape'); check(p.steps() === '' && p.g.race().views === 1, 'Escape leaves one player');
+{ // going back
+  const p = page(); p.st.dev.wheel = {}; await p.open(); p.play('wheel', 'pad0', 'pad1'); p.press('wheel', PADDLE); p.press('pad0', A); p.press('pad0', B); check(p.steps() === 'wheel1 pad00 pad10', 'back goes one picture back', p.steps());
+  p.press('pad0', B); check(p.steps() === 'wheel1 pad00 pad10', 'on the first picture it does nothing to the others'); p.press('wheel', UNDO); p.press('wheel', UNDO); check(p.steps() === '' && p.g.race().views === 1 && p.g.ask().n === 0, 'only the first player goes back to how many play');
 }
 { // the keyboard
-  const p = page(); await p.open(); p.key('KeyK'); check(p.steps() === 'arrows0 wasd0', 'K on a keyboard alone makes two players', p.steps()); p.key('KeyD'); p.key('KeyD'); p.key('ArrowRight'); check(p.g.seats().map((s) => s.mark).join() === '1,3', 'each half moves its own mark');
+  const p = page(); await p.open(); p.play('arrows', 'wasd'); check(p.steps() === 'arrows0 wasd0', 'two on one keyboard', p.steps()); p.key('KeyD'); p.key('KeyD'); p.key('ArrowRight'); check(p.g.seats().map((s) => s.mark).join() === '1,3', 'each half moves its own mark');
   p.key('ArrowUp'); p.key('KeyW'); p.key('KeyW'); check(p.steps() === 'arrows1 wasd1', 'and only the first half chooses the place', p.steps());
-  const q = page(); q.st.dev.wheel = {}; await q.open(); q.press('wheel', PADDLE); q.key('KeyK'); check(q.steps() === 'wheel1 arrows0', 'with a wheel K adds the arrow keys'); q.key('KeyK'); check(q.steps() === 'wheel1 arrows0 wasd0', 'and then W A S D');
-  const r = page(); r.st.dev.wheel = {}; await r.open(); r.press('wheel', PADDLE); r.key('KeyK'); for (const k of ['ArrowUp', 'Enter', 'ArrowUp']) { r.key(k); await tick(); } check(r.steps() === 'wheel1 arrows1', 'the place is not theirs to choose either', r.steps());
+  const q = page(); await q.open(); await q.g.kidsAct('players', '2'); await q.g.kidsAct('join', 'wasd'); await q.g.kidsAct('join', 'wasd'); check(q.g.ask().by.join() === 'wasd', 'a grown-up can click the keys, once each'); await q.g.kidsAct('join', 'arrows'); check(q.steps() === 'wasd0 arrows0', 'in any order', q.steps());
+  const r = page(); r.st.dev.wheel = {}; await r.open(); r.play('wheel', 'arrows'); r.press('wheel', PADDLE); for (const k of ['ArrowUp', 'Enter', 'ArrowUp']) { r.key(k); await tick(); } check(r.steps() === 'wheel1 arrows1', 'the place is not theirs to choose either', r.steps());
 }
 { // Kids mode goes off while several play
-  const p = page(); p.st.dev.wheel = {}; await p.open(); p.press('wheel', PADDLE); p.press('pad0', A); await start(p); p.g.kidsSet.on = false; p.frame(); check(p.g.seats().length === 2, 'a running race keeps its players when the mode goes off'); p.g.leave(); p.frame(); check(p.steps() === '' && p.g.readings()[0], 'the original game after it has its pad back');
+  const p = page(); p.st.dev.wheel = {}; await p.open(); p.play('wheel', 'pad0'); await start(p); p.g.kidsSet.on = false; p.frame(); check(p.g.seats().length === 2, 'a running race keeps its players when the mode goes off'); p.g.leave(); p.frame(); check(p.steps() === '' && p.g.readings()[0], 'the original game after it has its pad back');
 }
 // In a race with the help off: what the controls do is what the cars get.
-async function racing(more = {}) { const p = page({ kids: JSON.stringify({ start: 5, help: 0, help2: 0, help3: 0, help4: 0, gas: false, items: false, rescue: false, ...more }) }); p.st.dev.wheel = {}; await p.open(); p.press('wheel', PADDLE); return p; }
+async function racing(who, more = {}) { const p = page({ kids: JSON.stringify({ start: 5, help: 0, help2: 0, help3: 0, help4: 0, gas: false, items: false, rescue: false, ...more }) }); p.st.dev.wheel = {}; await p.open(); p.play('wheel', ...who); return p; }
 async function start(p) { p.g.seats().forEach((s) => { s.step = 4; }); await p.g.begin(); p.state('g'); p.frame(16); }
 {
-  const p = await racing(); p.press('pad0', A); p.press('pad1', A); p.press('pad2', A); await start(p); const r = p.g.race(); r.tick = sim.RACE_COUNT + 9;
+  const p = await racing(['pad0', 'pad1', 'pad2']); await start(p); const r = p.g.race(); r.tick = sim.RACE_COUNT + 9;
   Object.assign(p.st.dev, { wheel: { x: -1 }, pad0: { x: 1 }, pad1: { on: [LEFT] }, pad2: { x: 0 } }); p.frame(16); const s = [0, 1, 2, 3].map((i) => p.drive(i)[1]); check(s[0] === 127 && s[1] === -127 && s[2] === 127 && s[3] === 0, 'four controls steer four cars', s.join());
   const back = (k, b) => { for (const d of Object.values(p.st.dev)) d.on = []; p.st.dev[k].on = [b]; p.frame(16); return [0, 1, 2, 3].map((i) => p.drive(i)[0] & BACK ? 1 : 0).join(''); }; check(back('wheel', 5) === '1000' && back('pad0', 13) === '0100' && back('pad2', 13) === '0001', 'and each brakes only its own');
   const rest = p.g.readings(); check(rest[0] === null && rest[2] === 0 && rest[3] === null, 'nothing is left behind for the one-player ways');
@@ -80,7 +85,7 @@ async function start(p) { p.g.seats().forEach((s) => { s.step = 4; }); await p.g
   p.state('k'); p.log.length = 0; p.press('pad0', A); p.press('pad0', MENU); p.press('wheel', PADDLE); check(!p.log.includes('chosen') && !p.log.includes('pause'), 'the others cannot drive on without that child', p.log.join()); p.press('pad3', A); p.frame(16); check(p.g.seats()[2].by === 'pad3' && !p.g.kidsDraw('kidspause').includes('unplugged'), 'another pad takes its place');
 }
 { // a child who is through, a slow change to the original game, the options
-  const p = await racing(); p.press('pad0', A); await start(p); const r = p.g.race(); r.tick = sim.RACE_COUNT + 9; r.cars[CAR_N + C_FIN] = 1; p.log.length = 0; p.st.dev.pad0 = null; p.frame(16); check(!p.log.includes('hold'), 'the control of a child who is through may go'); r.cars[CAR_N + C_FIN] = -1; p.frame(16); check(p.log.includes('hold'), 'that of a child who drives may not');
+  const p = await racing(['pad0']); await start(p); const r = p.g.race(); r.tick = sim.RACE_COUNT + 9; r.cars[CAR_N + C_FIN] = 1; p.log.length = 0; p.st.dev.pad0 = null; p.frame(16); check(!p.log.includes('hold'), 'the control of a child who is through may go'); r.cars[CAR_N + C_FIN] = -1; p.frame(16); check(p.log.includes('hold'), 'that of a child who drives may not');
   p.st.dev.pad0 = {}; p.frame(16); p.g.held(false); p.g.scr('kids'); p.g.blur(); p.st.dev.pad0.on = [MENU]; p.log.length = 0; p.frame(16); check(!p.log.length, 'a button held while the window comes back does nothing', p.log.join()); p.st.dev.pad0.on = []; p.frame(16);
   p.state('k'); p.g.scr('opt'); p.g.wait({ dev: 'pad', act: 'fire', slot: 0 }); p.press('pad0', 3); check(!p.g.waits(), 'the options still learn a button');
   p.g.kidsSet.on = false; let go; p.st.slow = new Promise((ok) => { go = ok; }); const open = p.g.kidsOpen(); let fine = true; try { p.drive(0); p.drive(1); } catch { fine = false; } go(); await open; check(fine && p.steps() === '' && p.g.race().views === 1, 'the old race keeps its players until the new one stands');
@@ -90,7 +95,7 @@ async function start(p) { p.g.seats().forEach((s) => { s.step = 4; }); await p.g
   check(v(1, 0)(0) === '100001' && v(1, 0)(2) === '000000' && v(undefined, 3)(3) === '100001' && v(undefined, 3)(0) === '000000', 'one view cuts for the car it follows, for no other'); check(v(3, 0)(1) === '001001' && v(3, 0)(5) === '000000', 'of several views only that of the car');
 }
 { // two on the keyboard and one with a pad
-  const p = await racing(); p.press('pad0', A); p.key('KeyK'); p.key('KeyK'); await start(p); p.g.race().tick = sim.RACE_COUNT + 9; p.g.race().cars[sim.C_VX] = 60; /* only the first car is fast: keys steer fast cars less */ for (const c of ['ArrowRight', 'KeyA', 'KeyS']) p.key(c, false); p.frame(16);
+  const p = await racing(['pad0', 'arrows', 'wasd']); await start(p); p.g.race().tick = sim.RACE_COUNT + 9; p.g.race().cars[sim.C_VX] = 60; /* only the first car is fast: keys steer fast cars less */ for (const c of ['ArrowRight', 'KeyA', 'KeyS']) p.key(c, false); p.frame(16);
   const s = [0, 1, 2, 3].map((i) => p.drive(i)); check(s.map((x) => x[1]).join() === '0,0,-127,127' && s[3][0] & BACK && !(s[2][0] & BACK), 'both halves of the keyboard drive their own car', s.join(' ')); check(!p.g.seatHelps(0), 'the arrow keys help nobody while a player has them'); check(p.g.tap() > 0, 'a tap reaches every half');
 }
 console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0);

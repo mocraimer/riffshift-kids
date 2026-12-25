@@ -6,7 +6,7 @@ This is a fork by a parent. It is not the official game, and alexz006 did not ma
 
 ## What is different
 
-- **Pictures in place of menus.** A child chooses a driver, a planet, a car and a colour. It is not necessary to read. The drivers are a panda, a bunny, a lion, a fairy, a princess and a robot.
+- **Pictures in place of menus.** First you choose how many play, 1 to 4. Then a child chooses a driver, a planet, a car and a colour. It is not necessary to read. The drivers are a panda, a bunny, a lion, a fairy, a princess and a robot.
 - **Steering help from 0 to 10.** The child steers and learns it. The game steers only very close to the edge of the road, and lets go when the car is off the edge. A child who already steers back is left alone. The game also straightens a car that goes to a jump at an angle, and brings back a car that is stuck. With a higher number it starts further from the edge: at 5 less than a metre, at 9 almost four metres. At 0 it never helps. At 10 the car steers by itself.
 - **Auto gas** and **Auto boost, fire.** The child only has to steer. The brake still stops the car. Only just before a jump the game ignores it, because a slow car falls.
 - **Friendly weapons.** The other cars do not shoot, and no car breaks.
@@ -63,8 +63,8 @@ The car steers fully when the wheel is turned 45 degrees to the left or right. A
 
 Each child needs a control: a wheel, a gamepad, the arrow keys, or the W, A, S and D keys. You can mix them.
 
-1. On the picture *Who drives?*, player 1 presses a button on their control.
-2. Each other child presses a button on their own control. The screen divides, and each child gets a view with a colour around it. Press **K** to add a child on the keyboard. If there is no wheel or gamepad, one press of **K** makes two players.
+1. On the first picture, *How many play?*, choose 2, 3 or 4.
+2. Each child presses a button on their own control, for the keyboard the up arrow or W. Player 1 presses first. When all have pressed, the screen divides, and each child gets a view with a colour around it.
 3. Each child chooses a driver. Then player 1 chooses the planet for all. Then each child chooses a car and a colour.
 4. The race starts when all are ready.
 
@@ -75,7 +75,7 @@ The keys for two children on one keyboard:
 | Arrow keys | Left, Right | Up, Down | Space | Right Shift | | Up: choose. Down: one step back |
 | W A S D | A, D | W, S | F | Left Shift | E | W: choose. S: one step back |
 
-- To leave, a child goes one step back on the picture *Who drives?*. **Esc** on that picture goes back to one player.
+- To play with more or fewer children, press **Esc** while the children choose their pictures, or click **Players**. The game asks again how many play. After a race, the players stay the same.
 - Each child has their own steering help. All players start at 5. Press **G** to change it. Each row shows the driver of the child.
 - You can drive for one child at a time with the arrow keys. During the race, press **1**, **2**, **3** or **4** to choose the child. You cannot do this while a child plays with the arrow keys.
 - If a control is unplugged, the game pauses and shows whose it is. Connect it again, or press a button on a wheel or gamepad that no child uses. Then press the green arrow. To continue without it, press Enter or click the green arrow.
